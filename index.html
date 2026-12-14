@@ -1,0 +1,2530 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>奇幻编码特工局 · 第 14、15 课 编码的规则制订与验证优化</title>
+<link rel="preload" as="image" href="assets/mascot_kada.webp">
+<link rel="preload" as="image" href="assets/s1_signals.webp">
+<style>
+:root {
+  --outline: #2b201a;
+  --gold: #ffd23f;
+  --gold-dk: #d49408;
+  --cream: #fffdf6;
+  --cream-2: #fff6df;
+  --panel-line: #e4d2aa;
+  --ink: #231b16;
+  --ink-soft: #5c5046;
+
+  /* 糖果五段积木色 */
+  --c0: #2b88f0; --c0-bg: #e3f1ff; --c0-dk: #1659a8;
+  --c1: #24b46b; --c1-bg: #e2faee; --c1-dk: #137a45;
+  --c2: #ff8c24; --c2-bg: #fff0df; --c2-dk: #bd5b04;
+  --c3: #f24970; --c3-bg: #ffe6ec; --c3-dk: #ad2041;
+  --c4: #eab008; --c4-bg: #fff8d9; --c4-dk: #9e6e00;
+
+  --ok: #1ea861; --ok-bg: #e2faed; --ok-dk: #11733f;
+  --bad: #e63e4a; --bad-bg: #ffe7e9; --bad-dk: #a51d27;
+
+  --ui: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --mono: "SF Mono", "Cascadia Mono", "Consolas", "Menlo", ui-monospace, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring: cubic-bezier(0.34, 1.52, 0.64, 1);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+i, em, cite, dfn, address {
+  font-style: normal;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--ui);
+  color: var(--ink);
+  line-height: 1.5;
+  background: linear-gradient(180deg, #a8dcff 0%, #dbf1ff 48%, #e4f8d5 85%, #bce89e 100%);
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* 零性能消耗的绘本云朵草坡背景装饰 */
+.world-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.bg-cloud {
+  position: absolute;
+  opacity: 0.82;
+  animation: cloudDrift 14s ease-in-out infinite;
+}
+
+.bg-cloud.c2 {
+  right: 5%;
+  top: 52px;
+  animation-duration: 18s;
+  animation-direction: reverse;
+}
+
+@keyframes cloudDrift {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(22px, 0, 0); }
+}
+
+.world-hills {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 140px;
+}
+
+button, input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--c0);
+  outline-offset: 2px;
+}
+
+.app-shell {
+  position: relative;
+  z-index: 2;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 12px 16px 28px;
+}
+
+/* ==================== 华丽卡通黄金镶边顶栏 ==================== */
+.castle-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: linear-gradient(180deg, #fffdf6 0%, #fff3cf 100%);
+  border: 3px solid var(--outline);
+  border-radius: 24px;
+  box-shadow: inset 0 3px 0 #ffffff, 0 6px 0 var(--outline), 0 10px 18px rgba(43, 32, 26, 0.14);
+  padding: 8px 14px;
+  margin-bottom: 14px;
+}
+
+.hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.kada-medallion {
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  border: 3px solid var(--outline);
+  background: #fff4c2;
+  box-shadow: inset 0 2px 0 #fff, 0 4px 0 var(--outline);
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  flex: none;
+  transition: transform 0.18s var(--spring);
+}
+
+.kada-medallion img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.kada-medallion.bounce {
+  animation: jellyBounce 0.52s var(--spring);
+}
+
+@keyframes jellyBounce {
+  0%, 100% { transform: scale(1); }
+  40% { transform: translateY(-6px) scale(1.1); }
+  70% { transform: translateY(2px) scale(0.96); }
+}
+
+.brand-ribbon {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-ribbon strong {
+  font-size: 1.18rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.brand-ribbon span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #8c5800;
+}
+
+/* 六颗星星糖果关卡钮 */
+.star-map {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.map-btn {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 2.5px solid var(--outline);
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.9), 0 4px 0 var(--outline);
+  transition: transform 0.14s var(--spring), background-color 0.15s var(--ease);
+  white-space: nowrap;
+}
+
+.map-btn .badge-dot {
+  width: 21px;
+  height: 21px;
+  border-radius: 7px;
+  background: var(--cream-2);
+  border: 1.5px solid var(--outline);
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 0.76rem;
+}
+
+.map-btn.cleared {
+  background: linear-gradient(180deg, #69f0ae 0%, #24c472 100%);
+  color: #0b351e;
+}
+
+.map-btn.cleared .badge-dot {
+  background: #ffd23f;
+  color: #2b201a;
+}
+
+.map-btn.active {
+  background: linear-gradient(180deg, #5cb0ff 0%, #237ceb 100%);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
+.map-btn.active .badge-dot {
+  background: #ffd23f;
+  color: #2b201a;
+}
+
+.map-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--outline);
+}
+
+.mini-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.t-pill {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 12px;
+  border: 2px solid var(--outline);
+  background: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--outline);
+  transition: transform 0.12s var(--ease);
+  white-space: nowrap;
+}
+
+.t-pill.on {
+  background: #ffe37e;
+}
+
+.t-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--outline);
+}
+
+/* ==================== 华丽黄金绘本游戏主舞台 ==================== */
+.game-castle {
+  background: var(--cream);
+  border: 3.5px solid var(--outline);
+  border-radius: 30px;
+  box-shadow:
+    inset 0 0 0 5px #ffe58f,
+    inset 0 0 0 7px #ebd082,
+    0 9px 0 var(--outline),
+    0 16px 28px rgba(43, 32, 26, 0.18);
+  padding: 18px 24px 24px;
+  position: relative;
+}
+
+/* 顶部一句话气泡 + 小步数胶囊 */
+.quest-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: linear-gradient(180deg, #fff8e2 0%, #ffedba 100%);
+  border: 2.5px solid var(--outline);
+  border-radius: 18px;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.8), 0 3px 0 rgba(43,32,26,0.15);
+}
+
+.quest-voice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.02rem;
+  font-weight: 600;
+}
+
+.voice-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff7590 0%, #e83b5e 100%);
+  color: #fff;
+  border: 2px solid var(--outline);
+  font-size: 0.78rem;
+  font-weight: 600;
+  flex: none;
+}
+
+.sub-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sub-pill {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 2px solid var(--outline);
+  background: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--outline);
+  transition: transform 0.14s var(--spring);
+}
+
+.sub-pill.on {
+  background: var(--gold);
+  transform: scale(1.05);
+}
+
+.sub-pill.done {
+  background: #8df2bc;
+}
+
+/* 舞台入场动效（高响应零发灰） */
+.scene-enter {
+  animation: stagePop 0.18s var(--ease);
+}
+
+@keyframes stagePop {
+  from { opacity: 0.94; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 插画 + 玩具双栏或居中画框 */
+.story-split {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.art-frame {
+  border-radius: 22px;
+  border: 3px solid var(--outline);
+  background: #e8f4ff;
+  overflow: hidden;
+  box-shadow: 0 5px 0 rgba(43, 32, 26, 0.16);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.art-frame img {
+  width: 100%;
+  height: 100%;
+  min-height: 190px;
+  object-fit: cover;
+  display: block;
+}
+
+.art-caption {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(43, 32, 26, 0.82);
+  color: #ffe37e;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.toy-arena {
+  background: linear-gradient(180deg, #ffffff 0%, #fbf5e6 100%);
+  border: 2.5px solid var(--panel-line);
+  border-radius: 22px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 226px;
+  position: relative;
+}
+
+/* 大号问题与果冻糖果选项钮 */
+.prompt-line {
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin: 15px 0 12px;
+  color: var(--ink);
+}
+
+.candy-choices {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.candy-btn {
+  min-height: 54px;
+  padding: 10px 22px;
+  border-radius: 18px;
+  border: 3px solid var(--outline);
+  background: linear-gradient(180deg, #ffffff 0%, #f5efe0 100%);
+  color: var(--ink);
+  font-size: 1.04rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 3px 0 #ffffff, 0 5px 0 var(--outline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.14s var(--spring), background-color 0.15s var(--ease);
+}
+
+.candy-btn:active {
+  transform: translateY(4px);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.6), 0 1px 0 var(--outline);
+}
+
+.candy-btn.win {
+  background: linear-gradient(180deg, #5bf0a5 0%, #1db968 100%);
+  color: #082e19;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.6), 0 5px 0 var(--outline);
+  transform: scale(1.04);
+}
+
+.candy-btn.oops {
+  background: linear-gradient(180deg, #ff9aa2 0%, #ef4756 100%);
+  color: #fff;
+  animation: wobbleX 0.32s ease-out;
+}
+
+@keyframes wobbleX {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.gold-cta {
+  min-height: 52px;
+  padding: 10px 26px;
+  border-radius: 18px;
+  border: 3px solid var(--outline);
+  background: linear-gradient(180deg, #ffe066 0%, #ffb71b 100%);
+  color: #2b1d03;
+  font-size: 1.06rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.75), 0 5px 0 var(--outline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.14s var(--spring);
+}
+
+.gold-cta:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--outline);
+}
+
+.chip-btn {
+  min-height: 36px;
+  padding: 5px 13px;
+  border-radius: 12px;
+  border: 2px solid var(--outline);
+  background: #fff;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--outline);
+  transition: transform 0.12s var(--spring);
+}
+
+.chip-btn.on {
+  background: #bfe0ff;
+}
+
+.chip-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--outline);
+}
+
+.bubble-banner {
+  margin-top: 12px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  border: 2.5px solid var(--outline);
+  background: #fff5d6;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.98rem;
+  animation: stagePop 0.2s var(--spring);
+}
+
+.bubble-banner.ok {
+  background: #d5fbe6;
+  color: #0b4f2b;
+}
+
+.bubble-banner.bad {
+  background: #ffe1e4;
+  color: #8e1720;
+}
+
+/* ==================== 第二关：3D卡通教室寻宝全景热点 ==================== */
+.treasure-tray {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.t-slot {
+  padding: 7px 8px;
+  border-radius: 14px;
+  border: 2.5px dashed #b9a680;
+  background: #fffaf0;
+  text-align: center;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition: transform 0.22s var(--spring), background-color 0.2s var(--ease);
+}
+
+.t-slot.lit {
+  border-style: solid;
+  border-color: var(--outline);
+  background: linear-gradient(180deg, #99f6c4 0%, #3cd084 100%);
+  color: #09351d;
+  transform: scale(1.03);
+}
+
+.diorama-box {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  border-radius: 24px;
+  border: 3.5px solid var(--outline);
+  overflow: hidden;
+  box-shadow: 0 6px 0 rgba(43, 32, 26, 0.18);
+  background: #f6ecd7;
+  aspect-ratio: 3 / 2;
+  max-height: 330px;
+}
+
+.diorama-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.hotspot-pin {
+  position: absolute;
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 2.5px solid var(--outline);
+  background: linear-gradient(180deg, #ffe46b 0%, #ffad14 100%);
+  color: #2b1a00;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.8), 0 4px 0 var(--outline);
+  animation: pinPulse 1.8s ease-in-out infinite;
+  white-space: nowrap;
+}
+
+.hotspot-pin.done {
+  background: linear-gradient(180deg, #74f3b0 0%, #1fb96c 100%);
+  color: #06311a;
+  animation: none;
+}
+
+@keyframes pinPulse {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.05); }
+}
+
+/* ==================== 第三关 & 第六关：立体糖果拼插积木 + 机械滚轮 ==================== */
+.candy-bricks-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.jelly-brick {
+  padding: 10px 6px 12px;
+  border-radius: 20px;
+  border: 3px solid var(--outline);
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  box-shadow: inset 0 4px 0 rgba(255,255,255,0.55), 0 5px 0 var(--outline);
+  transition: transform 0.18s var(--spring), opacity 0.15s var(--ease);
+}
+
+.jelly-brick::before {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 8px;
+  border-radius: 6px 6px 0 0;
+  border: 2.5px solid var(--outline);
+  border-bottom: 0;
+  background: inherit;
+  margin: -18px auto 8px;
+}
+
+.jelly-brick .jb-pos { font-size: 0.74rem; font-weight: 600; opacity: 0.9; }
+.jelly-brick .jb-val { font-family: var(--mono); font-size: 2rem; font-weight: 600; line-height: 1.15; margin: 2px 0; }
+.jelly-brick .jb-name { font-size: 0.9rem; font-weight: 600; }
+
+.jb-0 { background: linear-gradient(180deg, #74b9ff 0%, #2b88f0 100%); color: #fff; }
+.jb-1 { background: linear-gradient(180deg, #62e3a1 0%, #20ae66 100%); color: #fff; }
+.jb-2 { background: linear-gradient(180deg, #ffb563 0%, #f57e14 100%); color: #fff; }
+.jb-3 { background: linear-gradient(180deg, #ff85a1 0%, #ea3c65 100%); color: #fff; }
+.jb-4 { background: linear-gradient(180deg, #ffe066 0%, #eab008 100%); color: #2b1d02; }
+
+.jelly-brick.picked {
+  transform: translateY(-7px) scale(1.04);
+}
+
+.jelly-brick.off {
+  background: #e2dac9 !important;
+  color: #7c7365 !important;
+  border-style: dashed;
+  box-shadow: none;
+  opacity: 0.75;
+}
+
+/* 咔哒五滚轮糖果打标机 */
+.drum-console {
+  background: linear-gradient(180deg, #324a66 0%, #1e2f42 100%);
+  color: #fff;
+  border: 3px solid var(--outline);
+  border-radius: 24px;
+  padding: 14px;
+  box-shadow: inset 0 3px 0 rgba(255,255,255,0.2), 0 6px 0 var(--outline);
+  width: 100%;
+}
+
+.wheel-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 11px;
+}
+
+.w-slot {
+  background: #152231;
+  border: 2px solid #486482;
+  border-radius: 15px;
+  padding: 6px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.w-lbl { font-size: 0.72rem; font-weight: 600; color: #b9d6f5; }
+
+.w-arrow {
+  height: 28px;
+  border-radius: 9px;
+  border: 1.5px solid var(--outline);
+  background: linear-gradient(180deg, #ffd966 0%, #f5a618 100%);
+  color: #2b1d02;
+  font-weight: 600;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.w-arrow:active { transform: scale(0.92); }
+
+.w-window {
+  background: #fffdf6;
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 6px 2px;
+  border: 2px solid var(--outline);
+}
+
+.w-window.flip {
+  animation: wheelFlip 0.16s var(--spring);
+}
+
+@keyframes wheelFlip {
+  0% { transform: translateY(-7px); opacity: 0.4; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.w-code { font-family: var(--mono); font-size: 1.32rem; font-weight: 600; line-height: 1.1; }
+.w-sub { font-size: 0.7rem; color: var(--ink-soft); font-weight: 600; }
+
+.sticker-tray {
+  margin-top: 10px;
+  background: #fff;
+  color: var(--ink);
+  border: 2.5px dashed #8c7b5d;
+  border-radius: 14px;
+  padding: 9px 12px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.sticker-tray.out {
+  animation: paperOut 0.38s var(--spring);
+}
+
+@keyframes paperOut {
+  0% { transform: translateY(-26px); opacity: 0.3; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.bars-graphic {
+  position: relative;
+  width: 170px;
+  height: 26px;
+  margin: 3px auto;
+  background: repeating-linear-gradient(90deg, #231b16 0 3px, transparent 3px 6px, #231b16 6px 8px, transparent 8px 12px, #231b16 12px 16px, transparent 16px 19px);
+}
+
+.red-laser {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 0;
+  height: 3px;
+  background: #ff2e43;
+  opacity: 0;
+}
+
+.sticker-tray.out .red-laser {
+  animation: laserDown 0.52s ease-out 0.1s;
+}
+
+@keyframes laserDown {
+  0% { transform: translateY(0); opacity: 0.95; }
+  85% { transform: translateY(23px); opacity: 0.95; }
+  100% { transform: translateY(25px); opacity: 0; }
+}
+
+/* ==================== 电报机、维修车与 X光屏 ==================== */
+.morse-rig {
+  width: 100%;
+  background: #203144;
+  color: #fff;
+  border: 3px solid var(--outline);
+  border-radius: 20px;
+  padding: 12px 14px;
+}
+
+#brassLever {
+  transform-origin: 40px 56px;
+  transition: transform 0.06s ease-out;
+}
+#brassLever.down { transform: rotate(8deg); }
+#lampGlow { opacity: 0; transition: opacity 0.06s ease-out; }
+#lampGlow.lit { opacity: 1; }
+
+.rover-lane {
+  width: 100%;
+  height: 46px;
+  background: #fff3d1;
+  border: 2.5px solid var(--outline);
+  border-radius: 15px;
+  margin: 10px 0;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  overflow: hidden;
+}
+
+.rover-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #63b3ff 0%, #227be8 100%);
+  color: #fff;
+  border: 2px solid var(--outline);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: transform 0.34s var(--spring);
+}
+
+.rover-badge.dizzy {
+  background: linear-gradient(180deg, #ff858f 0%, #e53948 100%);
+  animation: wobbleX 0.35s ease-out 2;
+}
+
+.card-4-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.xray-monitor {
+  width: 100%;
+  background: #182a3c;
+  color: #fff;
+  border: 3px solid var(--outline);
+  border-radius: 20px;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.xray-monitor.healed {
+  background: #123c2b;
+}
+
+.scan-ray {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 60px;
+  background: linear-gradient(90deg, rgba(100,220,255,0) 0%, rgba(100,220,255,0.25) 50%, rgba(100,220,255,0) 100%);
+  animation: rayMove 2.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.xray-monitor.healed .scan-ray { display: none; }
+
+@keyframes rayMove {
+  0%, 100% { transform: translateX(-30px); }
+  50% { transform: translateX(460px); }
+}
+
+/* ==================== 巨型黄金盖章庆典 & 星星礼花 ==================== */
+.seal-pop-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  pointer-events: none;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.seal-pop-layer.show { display: flex; }
+
+.royal-seal {
+  width: 214px;
+  height: 214px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffdf4 0%, #ffe680 100%);
+  border: 6px solid var(--outline);
+  box-shadow: inset 0 0 0 5px #ffae19, 0 16px 32px rgba(43, 32, 26, 0.35);
+  padding: 14px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  animation: royalSlam 1.32s var(--spring) forwards;
+}
+
+@keyframes royalSlam {
+  0% { transform: scale(2.2) rotate(-18deg); opacity: 0; }
+  26% { transform: scale(0.92) rotate(-4deg); opacity: 1; }
+  44% { transform: scale(1.05) rotate(-6deg); opacity: 1; }
+  78% { transform: scale(1) rotate(-5deg); opacity: 1; }
+  100% { transform: scale(0.84) translateY(-32px) rotate(-5deg); opacity: 0; }
+}
+
+.fx-confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 135;
+  overflow: hidden;
+}
+
+.fx-star {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1.5px solid var(--outline);
+  will-change: transform, opacity;
+  animation: starDrop 1.05s ease-out forwards;
+}
+
+@keyframes starDrop {
+  0% { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(var(--dx, 24px), 260px, 0) rotate(260deg); opacity: 0; }
+}
+
+/* ==================== 模态框 ==================== */
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  background: rgba(30, 22, 16, 0.58);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-mask.open { display: flex; }
+
+.modal-sheet {
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--cream);
+  border: 3.5px solid var(--outline);
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 4px #ffe58f, 0 14px 32px rgba(0,0,0,0.3);
+  padding: 20px 22px;
+  animation: stagePop 0.22s var(--spring);
+}
+
+.modal-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.modal-bar h3 { margin: 0; font-size: 1.24rem; font-weight: 600; }
+
+/* 机房省资源流畅模式 */
+html.lite-mode .bg-cloud,
+html.lite-mode .hotspot-pin,
+html.lite-mode .scan-ray,
+html.lite-mode .sonic-ring,
+html.lite-mode .flag-wave,
+html.lite-mode .dizzy-bot {
+  animation: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kada-medallion:hover { transform: translateY(-2px) rotate(-3deg); }
+  .map-btn:hover:not(.active) { transform: translateY(-2px); }
+  .candy-btn:hover:not(.win):not(.oops) { transform: translateY(-2px); background: #fff9e6; }
+  .gold-cta:hover { filter: brightness(1.03); transform: translateY(-2px); }
+}
+
+@media (max-width: 820px) {
+  .story-split { grid-template-columns: minmax(0, 1fr); }
+  .art-frame img { max-height: 190px; }
+  .candy-bricks-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .treasure-tray { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .app-shell { padding: 8px 10px 24px; }
+  .game-castle { padding: 14px 12px 18px; }
+  .card-4-grid, .candy-bricks-5, .wheel-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .candy-btn { width: 100%; }
+  .hotspot-pin { font-size: 0.76rem; padding: 4px 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- 梦幻童话云朵与绿茵草坡背景 -->
+<div class="world-bg" aria-hidden="true">
+  <svg class="bg-cloud" style="left:4%;top:34px" width="130" height="56" viewBox="0 0 130 56">
+    <path d="M22 48h86a16 16 0 0 0 2-31.8A24 24 0 0 0 64 10a22 22 0 0 0-40 11A15 15 0 0 0 22 48z" fill="#ffffff"/>
+  </svg>
+  <svg class="bg-cloud c2" width="150" height="62" viewBox="0 0 150 62">
+    <path d="M26 52h98a18 18 0 0 0 2-35.8A27 27 0 0 0 74 10a24 24 0 0 0-44 13A17 17 0 0 0 26 52z" fill="#ffffff"/>
+  </svg>
+  <svg class="world-hills" viewBox="0 0 1440 140" preserveAspectRatio="none">
+    <path d="M0 78 Q320 18 720 72 T1440 58 L1440 140 L0 140 Z" fill="#9ed97b" opacity="0.65"/>
+    <path d="M0 98 Q420 46 920 96 T1440 82 L1440 140 L0 140 Z" fill="#7ec858" opacity="0.6"/>
+  </svg>
+</div>
+
+<div class="fx-confetti" id="fxConfetti" aria-hidden="true"></div>
+
+<!-- 巨型黄金盖章庆典 -->
+<div class="seal-pop-layer" id="sealLayer" aria-hidden="true">
+  <div class="royal-seal">
+    <div>
+      <div style="font-size:2.8rem;line-height:1" id="sealEmoji">⭐</div>
+      <div style="font-size:0.78rem;font-weight:600;color:#8c5800;margin-top:4px">奇幻编码特工勋章</div>
+      <div style="font-size:1.28rem;font-weight:600;color:#231b16;margin-top:2px" id="sealName">信号特工星</div>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell">
+  <!-- 顶部黄金卡通导航栏 -->
+  <header class="castle-bar">
+    <div class="hero-brand">
+      <button class="kada-medallion" id="kadaAvatarBtn" type="button" aria-label="特工队长咔哒">
+        <img src="assets/mascot_kada.webp" alt="咔哒队长" decoding="async">
+      </button>
+      <div class="brand-ribbon">
+        <strong>奇幻编码特工局</strong>
+        <span>四年级 · 编码规则与验证优化</span>
+      </div>
+    </div>
+
+    <nav class="star-map" id="starMap" aria-label="闯关地图"></nav>
+
+    <div class="mini-tools">
+      <button class="t-pill on" id="btnAudio" type="button">🔊 音效</button>
+      <button class="t-pill" id="btnFast" type="button" title="机房老电脑流畅省资源模式">⚡ 流畅</button>
+      <button class="t-pill" id="btnBlackboard" type="button">📋 板书</button>
+      <button class="t-pill" id="btnNewClass" type="button">🔄 重来</button>
+    </div>
+  </header>
+
+  <!-- 黄金镶边单屏核心舞台 -->
+  <main class="game-castle">
+    <div class="quest-ribbon">
+      <div class="quest-voice">
+        <span class="voice-chip">咔哒队长</span>
+        <span id="voiceLine">欢迎来到特工总部！一关拿一颗金星，集齐 6 颗领大奖杯！</span>
+      </div>
+      <div class="sub-pills" id="subPills"></div>
+    </div>
+
+    <div id="arenaMount"></div>
+  </main>
+</div>
+
+<!-- 教师课堂板书总结弹窗 -->
+<div class="modal-mask" id="boardMask" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
+  <div class="modal-sheet">
+    <div class="modal-bar">
+      <h3 id="boardTitle">📋 课堂小结 · 编码的规则制订与验证优化</h3>
+      <button class="chip-btn" type="button" data-close="boardMask">关闭 ✕</button>
+    </div>
+    <div style="background:#1e493f;color:#fff;border:6px solid #c79557;border-radius:20px;padding:20px 16px;text-align:center">
+      <div style="color:#ffe066;font-size:1.15rem;font-weight:600">编码工程完整闭环</div>
+      <div style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 8px;font-weight:600">
+        <span style="padding:7px 13px;border-radius:10px;border:2px solid #ffffff80">准备数据</span><span>→</span>
+        <span style="padding:7px 13px;border-radius:10px;border:2px solid #ffe066;color:#ffe066">制订规则</span><span>→</span>
+        <span style="padding:7px 13px;border-radius:10px;border:2px solid #ffffff80">编码传递</span><span>→</span>
+        <span style="padding:7px 13px;border-radius:10px;border:2px solid #ffe066;color:#ffe066">验证解码</span><span>→</span>
+        <span style="padding:7px 13px;border-radius:10px;border:2px solid #ffffff80">还原数据</span>
+      </div>
+      <div style="display:inline-block;padding:4px 16px;border-radius:999px;border:1.5px dashed #ffe066;color:#ffe066;font-size:0.92rem;margin-bottom:12px">
+        ↖──────── 发现问题 · 持续优化 ────────↙
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;font-size:0.92rem">
+        <div style="background:rgba(255,255,255,0.12);padding:10px 12px;border-radius:12px">
+          <div style="color:#ffe066;font-weight:600">📌 制订规则三要素</div>
+          <div>位置（幢/层/方位）· 类别 · 序号</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.12);padding:10px 12px;border-radius:12px">
+          <div style="color:#9ef0b6;font-weight:600">⭐ 好编码三标准</div>
+          <div>唯一不重 · 简洁整齐 · 好传好懂</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 动态功能弹窗（同桌互测 / 烫金证书 / 生活编码彩蛋 / 重置） -->
+<div class="modal-mask" id="popMask" role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="modal-sheet">
+    <div class="modal-bar">
+      <h3 id="popTitle">特工任务窗</h3>
+      <button class="chip-btn" type="button" data-close="popMask">关闭 ✕</button>
+    </div>
+    <div id="popBody"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== 1. 低配机房自动帧率守护 + 预加载 + 音效 ==================== */
+  let lite = false;
+  function setLite(v) {
+    lite = Boolean(v);
+    document.documentElement.classList.toggle('lite-mode', lite);
+    const b = document.getElementById('btnFast');
+    if (b) {
+      b.classList.toggle('on', lite);
+      b.textContent = lite ? '⚡ 流畅:开' : '⚡ 流畅';
+    }
+  }
+
+  (() => {
+    if ((navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
+        (navigator.deviceMemory && navigator.deviceMemory <= 2)) {
+      setLite(true);
+      return;
+    }
+    let n = 0;
+    const t0 = performance.now();
+    function tick() {
+      if (document.hidden) return;
+      if (++n < 22) requestAnimationFrame(tick);
+      else if ((performance.now() - t0) / n > 30) setLite(true);
+    }
+    requestAnimationFrame(tick);
+  })();
+
+  // 空闲时后台温柔预热后续关卡插画，切关零等待
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      ['s2_classroom', 's3_machine', 's4_rover', 's5_clinic', 's6_trophy'].forEach(k => {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = `assets/${k}.webp`;
+      });
+    }, 400);
+  });
+
+  const mascotImgObj = new Image();
+  mascotImgObj.src = 'assets/mascot_kada.webp';
+
+  const SFX = (() => {
+    let ctx = null, on = true, mOsc = null, mGain = null;
+    function ac() {
+      if (!on) return null;
+      if (!ctx) {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (C) ctx = new C();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+    function note(f, d = 0.09, type = 'triangle', v = 0.14, delay = 0) {
+      const c = ac();
+      if (!c) return;
+      const t = c.currentTime + delay;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g).connect(c.destination);
+      o.start(t);
+      o.stop(t + d + 0.02);
+    }
+    return {
+      toggle() { on = !on; if (on) note(660, 0.08, 'sine', 0.12); return on; },
+      tap() { note(560, 0.05, 'triangle', 0.1); },
+      pop() { note(640, 0.06, 'sine', 0.13); note(920, 0.09, 'sine', 0.13, 0.05); },
+      ok() { note(523.25, 0.08, 'triangle', 0.15, 0); note(659.25, 0.08, 'triangle', 0.15, 0.07); note(783.99, 0.16, 'triangle', 0.16, 0.14); },
+      bad() { note(240, 0.11, 'sawtooth', 0.07, 0); note(195, 0.15, 'sawtooth', 0.07, 0.09); },
+      win() { note(523.25, 0.09, 'triangle', 0.16, 0); note(659.25, 0.09, 'triangle', 0.16, 0.08); note(783.99, 0.09, 'triangle', 0.16, 0.16); note(1046.5, 0.26, 'triangle', 0.18, 0.24); },
+      mDown() {
+        const c = ac();
+        if (!c || mOsc) return;
+        mOsc = c.createOscillator(); mGain = c.createGain();
+        mOsc.type = 'sine'; mOsc.frequency.setValueAtTime(680, c.currentTime);
+        mGain.gain.setValueAtTime(0.001, c.currentTime);
+        mGain.gain.exponentialRampToValueAtTime(0.15, c.currentTime + 0.01);
+        mOsc.connect(mGain).connect(c.destination);
+        mOsc.start();
+      },
+      mUp() {
+        if (!mOsc || !ctx) return;
+        try { mGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.015); mOsc.stop(ctx.currentTime + 0.02); } catch (_) {}
+        mOsc = null; mGain = null;
+      },
+      beep(d) { note(680, d, 'sine', 0.14, 0); }
+    };
+  })();
+
+  /* ==================== 2. 状态管理与黄金盖章庆典 ==================== */
+  const KEY = 'zje_cartoon_coding_v2';
+  const STAGES = [
+    { id: 1, name: '猜信号', badge: '信号特工星', emoji: '📡' },
+    { id: 2, name: '点教室', badge: '数据管家星', emoji: '🏫' },
+    { id: 3, name: '打标签', badge: '编码工匠星', emoji: '🏷️' },
+    { id: 4, name: '极速修', badge: '极速解码星', emoji: '⚡' },
+    { id: 5, name: '小医生', badge: '优化名医星', emoji: '🩺' },
+    { id: 6, name: '考同桌', badge: '首席设计师', emoji: '🏆' }
+  ];
+
+  const G = {
+    lv: 1,
+    stars: {},
+    team: '',
+    // L1
+    l1Sub: 0, l1Ok: {}, l1Hand: 3, l1Flag: 0, l1Morse: '··———',
+    // L2
+    l2Sub: 0, l2Pins: { loc: false, lamp: false, desk: false, chair: false }, l2Dig: false,
+    // L3
+    l3Sub: 0, l3Seg: 0, l3Task: 0, l3Done: {}, l3Wheels: ['08', '3', 'E', '2', '01'],
+    // L4
+    l4Sub: 0, l4Rd: 0, l4Sec: [], l4Sc: 0, l4ScOk: {},
+    // L5
+    l5Idx: 0, l5Ok: {},
+    // L6
+    l6Dom: 0, l6Z: 0, l6F: 0, l6D: 0, l6C: 0, l6S: 0, l6Roll: 0
+  };
+
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (raw && typeof raw === 'object') {
+      G.stars = raw.stars || {};
+      G.team = raw.team || '';
+    }
+  } catch (_) {}
+
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify({ stars: G.stars, team: G.team })); } catch (_) {}
+  }
+
+  let timerHandle = null;
+  function clearTimer() {
+    if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+  }
+
+  function bounceKada() {
+    const el = document.getElementById('kadaAvatarBtn');
+    el.classList.remove('bounce');
+    void el.offsetWidth;
+    el.classList.add('bounce');
+  }
+
+  function burstStars() {
+    if (lite) return;
+    const box = document.getElementById('fxConfetti');
+    const cols = ['#ffd23f', '#3395ff', '#28c76f', '#ff5c7c', '#ff922b'];
+    for (let i = 0; i < 20; i++) {
+      const s = document.createElement('div');
+      s.className = 'fx-star';
+      s.style.left = (18 + Math.random() * 64) + '%';
+      s.style.top = (14 + Math.random() * 14) + '%';
+      s.style.background = cols[i % cols.length];
+      s.style.setProperty('--dx', ((Math.random() - 0.5) * 120).toFixed(0) + 'px');
+      box.appendChild(s);
+      setTimeout(() => s.remove(), 1100);
+    }
+  }
+
+  function grantStar(id) {
+    if (G.stars[id]) return;
+    G.stars[id] = true;
+    persist();
+    SFX.win();
+    bounceKada();
+    burstStars();
+    renderMap();
+    const st = STAGES.find(x => x.id === id);
+    if (st) {
+      const lay = document.getElementById('sealLayer');
+      document.getElementById('sealEmoji').textContent = st.emoji;
+      document.getElementById('sealName').textContent = st.badge;
+      lay.classList.remove('show');
+      void lay.offsetWidth;
+      lay.classList.add('show');
+      setTimeout(() => lay.classList.remove('show'), 1350);
+    }
+  }
+
+  function renderMap() {
+    const nav = document.getElementById('starMap');
+    nav.innerHTML = STAGES.map(s => {
+      const got = Boolean(G.stars[s.id]);
+      const act = G.lv === s.id;
+      return `<button class="map-btn ${act ? 'active' : ''} ${got ? 'cleared' : ''}" type="button" data-lv="${s.id}">
+        <span class="badge-dot">${got ? '★' : s.id}</span><span>${s.name}</span>
+      </button>`;
+    }).join('');
+    nav.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => switchLevel(Number(b.dataset.lv)));
+    });
+  }
+
+  function setRibbon(text, pillsHtml = '') {
+    document.getElementById('voiceLine').textContent = text;
+    document.getElementById('subPills').innerHTML = pillsHtml;
+  }
+
+  function switchLevel(n) {
+    clearTimer();
+    G.lv = Math.min(6, Math.max(1, Number(n) || 1));
+    SFX.tap();
+    renderMap();
+    if (history.replaceState) history.replaceState(null, '', '#level=' + G.lv);
+    mountStage();
+  }
+
+  /* ==================== 3. 第一关：猜信号（卡通绘本框 + 4 个小玩具逐个玩） ==================== */
+  const HAND_LIST = [
+    { lbl: '☝️ 1', f: [0, 1, 0, 0, 0], ok: false },
+    { lbl: '✌️ 2', f: [0, 1, 1, 0, 0], ok: false },
+    { lbl: '🖐️ 停', f: [1, 1, 1, 1, 1], ok: false },
+    { lbl: '👌 OK', f: [0, 0, 1, 1, 1], ok: true }
+  ];
+
+  function drawHand(h) {
+    const f = h.f;
+    const bar = (x, up, len) => up
+      ? `<rect x="${x}" y="${28 + (52 - len)}" width="16" height="${len}" rx="8" fill="#ffd7a8" stroke="#2b201a" stroke-width="2.6"/>`
+      : `<rect x="${x}" y="68" width="16" height="22" rx="8" fill="#f0be86" stroke="#2b201a" stroke-width="2.6"/>`;
+    return `<svg viewBox="0 0 200 168" width="190" height="158">
+      <circle class="sonic-ring" cx="100" cy="84" r="64" fill="none" stroke="#ffb71b" stroke-width="3"/>
+      <circle cx="100" cy="86" r="58" fill="#fff3c4"/>
+      <rect x="62" y="76" width="78" height="58" rx="22" fill="#ffd7a8" stroke="#2b201a" stroke-width="2.6"/>
+      ${h.ok
+        ? `<circle cx="74" cy="72" r="14" fill="none" stroke="#2b201a" stroke-width="6"/><circle cx="74" cy="72" r="10" fill="none" stroke="#ffd7a8" stroke-width="3.2"/>`
+        : (f[0]
+            ? `<rect x="40" y="78" width="26" height="16" rx="8" transform="rotate(-24 40 78)" fill="#ffd7a8" stroke="#2b201a" stroke-width="2.6"/>`
+            : `<rect x="54" y="90" width="24" height="15" rx="7" fill="#f0be86" stroke="#2b201a" stroke-width="2.6"/>`)}
+      ${bar(66, f[1], 50)}${bar(85, f[2], 54)}${bar(104, f[3], 48)}${bar(123, f[4], 38)}
+      <rect x="76" y="130" width="50" height="18" rx="8" fill="#2b88f0" stroke="#2b201a" stroke-width="2.5"/>
+    </svg>`;
+  }
+
+  function renderL1() {
+    const m = document.getElementById('arenaMount');
+    const names = ['✋ 手势', '🚩 旗语', '🎨 颜色', '📻 电报'];
+    setRibbon(
+      '编码是大家事先约定的符号！玩通 4 个小信号就能拿金星：',
+      names.map((t, i) => `<button class="sub-pill ${G.l1Sub === i ? 'on' : ''} ${G.l1Ok[i] ? 'done' : ''}" type="button" data-s1="${i}">${G.l1Ok[i] ? '★ ' : ''}${t}</button>`).join('')
+    );
+
+    let toyHtml = '', qText = '', optsHtml = '';
+    if (G.l1Sub === 0) {
+      toyHtml = `
+        ${drawHand(HAND_LIST[G.l1Hand])}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px" id="hPick">
+          ${HAND_LIST.map((x, i) => `<button class="chip-btn ${i === G.l1Hand ? 'on' : ''}" type="button" data-hi="${i}">${x.lbl}</button>`).join('')}
+        </div>`;
+      qText = '合唱开始前，老师面向大家比出 👌 手势，代表什么约定？';
+      optsHtml = `
+        <button class="candy-btn ${G.l1Ok[0] ? 'win' : ''}" type="button" data-ok="1">👌 准备好了</button>
+        <button class="candy-btn" type="button" data-ok="0">🏃 快跑离开</button>
+        <button class="candy-btn" type="button" data-ok="0">😴 关灯睡觉</button>`;
+    } else if (G.l1Sub === 1) {
+      const poses = [{ n: '🚩 集合', l: 0, r: 0 }, { n: '⬆️ 前进', l: 48, r: -48 }, { n: '✋ 停下', l: 75, r: 30 }];
+      const p = poses[G.l1Flag];
+      toyHtml = `
+        <svg viewBox="0 0 260 156" width="250" height="150">
+          <circle cx="130" cy="144" r="56" fill="#d9f7be"/>
+          <rect x="116" y="76" width="28" height="46" rx="9" fill="#2b88f0" stroke="#2b201a" stroke-width="2.5"/>
+          <circle cx="130" cy="52" r="17" fill="#ffd8a8" stroke="#2b201a" stroke-width="2.5"/>
+          <path d="M113 46 Q130 30 147 46" fill="#ffd23f" stroke="#2b201a" stroke-width="2.2"/>
+          <g style="transform-origin:118px 84px;transform:rotate(${p.l}deg);transition:transform 0.25s cubic-bezier(0.34,1.5,0.64,1)">
+            <line x1="118" y1="84" x2="46" y2="84" stroke="#6b4423" stroke-width="4.5" stroke-linecap="round"/>
+            <polygon class="flag-wave" points="46,84 74,84 74,58 46,58" fill="#f24970" stroke="#2b201a" stroke-width="2"/>
+          </g>
+          <g style="transform-origin:142px 84px;transform:rotate(${p.r}deg);transition:transform 0.25s cubic-bezier(0.34,1.5,0.64,1)">
+            <line x1="142" y1="84" x2="214" y2="84" stroke="#6b4423" stroke-width="4.5" stroke-linecap="round"/>
+            <polygon class="flag-wave" points="186,84 214,84 214,58 186,58" fill="#ffd23f" stroke="#2b201a" stroke-width="2"/>
+          </g>
+        </svg>
+        <div style="display:flex;gap:6px;margin-top:4px" id="fPick">
+          ${poses.map((x, i) => `<button class="chip-btn ${i === G.l1Flag ? 'on' : ''}" type="button" data-fi="${i}">${x.n}</button>`).join('')}
+        </div>`;
+      qText = '运动会操场相隔 200 米听不见喊话，为什么选旗语？';
+      optsHtml = `
+        <button class="candy-btn ${G.l1Ok[1] ? 'win' : ''}" type="button" data-ok="1">🚩 动作幅度大，很远也能看清</button>
+        <button class="candy-btn" type="button" data-ok="0">🔦 适合黑漆漆的夜里用</button>`;
+    } else if (G.l1Sub === 2) {
+      const done = Boolean(G.l1Ok[2]);
+      toyHtml = `
+        <svg viewBox="0 0 280 156" width="268" height="150">
+          <rect x="18" y="122" width="244" height="18" rx="9" fill="#637381" stroke="#2b201a" stroke-width="2.2"/>
+          <rect x="86" y="34" width="108" height="84" rx="12" fill="${done ? '#e3f1ff' : '#ffffff'}" stroke="#2b201a" stroke-width="2.8"/>
+          <rect x="86" y="34" width="22" height="84" rx="6" fill="${done ? '#2b88f0' : '#cbd5e1'}" stroke="#2b201a" stroke-width="2"/>
+          <text x="150" y="72" text-anchor="middle" font-size="14" font-weight="600" fill="#231b16">《太空黑洞》</text>
+          <text x="150" y="95" text-anchor="middle" font-size="12" font-weight="600" fill="${done ? '#1659a8' : '#788898'}">${done ? '★ 已贴蓝色科普标' : '科学探索图书'}</text>
+        </svg>`;
+      qText = '约定蓝色=科普书、绿色=故事书、橙色=绘本，《太空黑洞》贴哪款？';
+      optsHtml = `
+        <button class="candy-btn ${done ? 'win' : ''}" type="button" data-ok="1">🔵 蓝色科普标</button>
+        <button class="candy-btn" type="button" data-ok="0">🟢 绿色故事标</button>
+        <button class="candy-btn" type="button" data-ok="0">🟠 橙色绘本标</button>`;
+    } else {
+      const MM = { '·————': '数字 1', '··———': '数字 2', '···——': '数字 3', '····—': '数字 4', '·····': '数字 5' };
+      toyHtml = `
+        <div class="morse-rig">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+            <svg viewBox="0 0 130 68" width="120" height="62">
+              <rect x="6" y="52" width="118" height="10" rx="4" fill="#4b637a"/>
+              <circle id="lampGlow" cx="102" cy="24" r="20" fill="rgba(255,216,74,0.42)"/>
+              <circle cx="102" cy="24" r="11" fill="#ffd43b" stroke="#18222c" stroke-width="2"/>
+              <g id="brassLever">
+                <line x1="18" y1="38" x2="72" y2="42" stroke="#f5b83d" stroke-width="6" stroke-linecap="round"/>
+                <ellipse cx="72" cy="39" rx="11" ry="5" fill="#ffe066" stroke="#8c5800" stroke-width="2"/>
+              </g>
+            </svg>
+            <div style="flex:1;background:#fff7df;color:#231b16;border-radius:12px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+              <span id="mOut" style="font-family:var(--mono);font-size:1.4rem;font-weight:600;letter-spacing:0.12em">${G.l1Morse || '按空格键'}</span>
+              <span id="mTag" style="background:#1ea861;color:#fff;padding:2px 8px;border-radius:8px;font-size:0.8rem;font-weight:600">${MM[G.l1Morse] || '发报中'}</span>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1.4fr 1fr 0.5fr;gap:6px">
+            <button class="gold-cta" id="mPad" type="button" style="min-height:42px;padding:6px 10px;font-size:0.9rem">👇 按住发报 / 空格键</button>
+            <button class="chip-btn" id="mDemo" type="button" style="color:#231b16">🔊 闪光 ··———</button>
+            <button class="chip-btn" id="mClr" type="button" style="color:#231b16">清空</button>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:0.76rem;color:#cde3fa;margin-top:7px">
+            <span>1 ·————</span><span>2 ··———</span><span>3 ···——</span><span>4 ····—</span><span>5 ·····</span>
+          </div>
+        </div>`;
+      qText = '对照密码条，两短三长 ··———（滴·滴·哒·哒·哒）是数字几？';
+      optsHtml = `
+        <button class="candy-btn" type="button" data-ok="0">数字 1</button>
+        <button class="candy-btn ${G.l1Ok[3] ? 'win' : ''}" type="button" data-ok="1">数字 2</button>
+        <button class="candy-btn" type="button" data-ok="0">数字 5</button>`;
+    }
+
+    m.innerHTML = `<div class="scene-enter">
+      <div class="story-split">
+        <div class="art-frame">
+          <img src="assets/s1_signals.webp" alt="操场与信号特工插画">
+          <span class="art-caption">✨ 信号特工训练场</span>
+        </div>
+        <div class="toy-arena">${toyHtml}</div>
+      </div>
+      <div class="prompt-line">${qText}</div>
+      <div class="candy-choices" id="l1Choices">${optsHtml}</div>
+      <div id="l1Toast"></div>
+    </div>`;
+
+    document.querySelectorAll('[data-s1]').forEach(b => {
+      b.addEventListener('click', () => { SFX.tap(); G.l1Sub = Number(b.dataset.s1); renderL1(); });
+    });
+    m.querySelectorAll('#hPick button').forEach(b => {
+      b.addEventListener('click', () => { SFX.tap(); G.l1Hand = Number(b.dataset.hi); renderL1(); });
+    });
+    m.querySelectorAll('#fPick button').forEach(b => {
+      b.addEventListener('click', () => { SFX.tap(); G.l1Flag = Number(b.dataset.fi); renderL1(); });
+    });
+
+    if (G.l1Sub === 3) {
+      const MM = { '·————': '数字 1', '··———': '数字 2', '···——': '数字 3', '····—': '数字 4', '·····': '数字 5' };
+      const pad = document.getElementById('mPad');
+      let t0 = 0;
+      const dn = () => {
+        if (t0) return;
+        t0 = performance.now();
+        document.getElementById('brassLever').classList.add('down');
+        document.getElementById('lampGlow').classList.add('lit');
+        SFX.mDown();
+      };
+      const up = () => {
+        if (!t0) return;
+        const d = performance.now() - t0;
+        t0 = 0;
+        document.getElementById('brassLever').classList.remove('down');
+        document.getElementById('lampGlow').classList.remove('lit');
+        SFX.mUp();
+        if (G.l1Morse.length >= 7) G.l1Morse = '';
+        G.l1Morse += d < 210 ? '·' : '—';
+        document.getElementById('mOut').textContent = G.l1Morse;
+        document.getElementById('mTag').textContent = MM[G.l1Morse] || '继续敲…';
+      };
+      pad.addEventListener('pointerdown', (e) => { e.preventDefault(); dn(); });
+      pad.addEventListener('pointerup', up);
+      pad.addEventListener('pointerleave', up);
+
+      document.getElementById('mClr').addEventListener('click', () => {
+        SFX.tap(); G.l1Morse = '';
+        document.getElementById('mOut').textContent = '按空格键';
+        document.getElementById('mTag').textContent = '待发报';
+      });
+      document.getElementById('mDemo').addEventListener('click', () => {
+        G.l1Morse = '··———';
+        document.getElementById('mOut').textContent = G.l1Morse;
+        let dl = 0;
+        for (const ch of '··———') {
+          const dur = ch === '·' ? 110 : 270;
+          setTimeout(() => {
+            const lv = document.getElementById('brassLever');
+            if (!lv) return;
+            lv.classList.add('down');
+            document.getElementById('lampGlow').classList.add('lit');
+            SFX.beep(dur / 1000);
+          }, dl);
+          setTimeout(() => {
+            const lv = document.getElementById('brassLever');
+            if (!lv) return;
+            lv.classList.remove('down');
+            document.getElementById('lampGlow').classList.remove('lit');
+          }, dl + dur);
+          dl += dur + 110;
+        }
+      });
+    }
+
+    m.querySelectorAll('#l1Choices button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const toast = document.getElementById('l1Toast');
+        if (btn.dataset.ok === '1') {
+          SFX.ok();
+          G.l1Ok[G.l1Sub] = true;
+          btn.classList.add('win');
+          if ([0, 1, 2, 3].every(k => G.l1Ok[k])) {
+            grantStar(1);
+            toast.innerHTML = `<div class="bubble-banner ok">🎉 四种信号全破译！<button class="gold-cta" id="nxt2" type="button" style="min-height:40px;padding:5px 16px;font-size:0.92rem;margin-left:10px">去第 2 关：点教室 →</button></div>`;
+            document.getElementById('nxt2').addEventListener('click', () => switchLevel(2));
+          } else {
+            const nx = [0, 1, 2, 3].find(k => !G.l1Ok[k]);
+            toast.innerHTML = `<div class="bubble-banner ok">★ 太棒啦！马上切到下一个小玩具……</div>`;
+            setTimeout(() => { if (G.lv === 1) { G.l1Sub = nx; renderL1(); } }, 680);
+          }
+        } else {
+          SFX.bad();
+          btn.classList.add('oops');
+          toast.innerHTML = `<div class="bubble-banner bad">再想一想约定的意思，换一颗糖果钮试试！</div>`;
+        }
+      });
+    });
+  }
+
+  let spHeld = false;
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && G.lv === 1 && G.l1Sub === 3) {
+      const t = (document.activeElement && document.activeElement.tagName) || '';
+      if (t !== 'INPUT' && t !== 'BUTTON') {
+        e.preventDefault();
+        if (!spHeld) {
+          spHeld = true;
+          const p = document.getElementById('mPad');
+          if (p) p.dispatchEvent(new PointerEvent('pointerdown'));
+        }
+      }
+    }
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.modal-mask.open').forEach(x => x.classList.remove('open'));
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' && spHeld) {
+      spHeld = false;
+      const p = document.getElementById('mPad');
+      if (p) p.dispatchEvent(new PointerEvent('pointerup'));
+    }
+  });
+
+  /* ==================== 4. 第二关：点教室（3D卡通微缩教室寻宝点亮） ==================== */
+  function renderL2() {
+    const m = document.getElementById('arenaMount');
+    setRibbon(
+      '编码前不能乱写数字！先把教室物品的数据数清楚：',
+      `<button class="sub-pill ${G.l2Sub === 0 ? 'on' : 'done'}" type="button" data-s2="0">1 迷糊机器人</button>
+       <button class="sub-pill ${G.l2Sub === 1 ? 'on' : ''} ${G.stars[2] ? 'done' : ''}" type="button" data-s2="1">2 教室寻宝</button>`
+    );
+
+    if (G.l2Sub === 0) {
+      m.innerHTML = `<div class="scene-enter">
+        <div class="story-split">
+          <div class="art-frame">
+            <img src="assets/s4_rover.webp" alt="咻咻维修车迷路记">
+            <span class="art-caption">😵 糟糕！三个物品全叫 1 号</span>
+          </div>
+          <div class="toy-arena" style="background:#fff9eb">
+            <svg viewBox="0 0 460 175" width="100%" style="max-width:460px;height:auto">
+              <g transform="translate(12,14)">
+                <rect width="128" height="86" rx="16" fill="#fff" stroke="#2b201a" stroke-width="2.5"/>
+                <rect x="34" y="10" width="60" height="24" rx="8" fill="#ffe1e4" stroke="#e63e4a" stroke-width="2"/>
+                <text x="64" y="27" text-anchor="middle" font-size="14" font-weight="600" fill="#a51d27">编号 1</text>
+                <text x="64" y="66" text-anchor="middle" font-size="15" font-weight="600">🪑 本班课桌</text>
+              </g>
+              <g transform="translate(166,14)">
+                <rect width="128" height="86" rx="16" fill="#fff" stroke="#2b201a" stroke-width="2.5"/>
+                <rect x="34" y="10" width="60" height="24" rx="8" fill="#ffe1e4" stroke="#e63e4a" stroke-width="2"/>
+                <text x="64" y="27" text-anchor="middle" font-size="14" font-weight="600" fill="#a51d27">编号 1</text>
+                <text x="64" y="66" text-anchor="middle" font-size="15" font-weight="600">💺 本班椅子</text>
+              </g>
+              <g transform="translate(320,14)">
+                <rect width="128" height="86" rx="16" fill="#fff" stroke="#2b201a" stroke-width="2.5"/>
+                <rect x="34" y="10" width="60" height="24" rx="8" fill="#ffe1e4" stroke="#e63e4a" stroke-width="2"/>
+                <text x="64" y="27" text-anchor="middle" font-size="14" font-weight="600" fill="#a51d27">编号 1</text>
+                <text x="64" y="66" text-anchor="middle" font-size="15" font-weight="600">💡 隔壁楼电灯</text>
+              </g>
+              <g class="dizzy-bot" transform="translate(148,114)">
+                <rect width="164" height="38" rx="14" fill="#2b88f0" stroke="#2b201a" stroke-width="2.5"/>
+                <circle cx="34" cy="42" r="8" fill="#2b201a"/><circle cx="130" cy="42" r="8" fill="#2b201a"/>
+                <text x="82" y="25" text-anchor="middle" font-size="14" font-weight="600" fill="#ffe066">@_@ 该修哪个 1 号？</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="prompt-line">纸条只写「1 号坏了」，维修小车为什么转晕了？</div>
+        <div class="candy-choices" id="l2c0">
+          <button class="candy-btn" type="button" data-ok="1">😵 分不清哪间教室，也分不清哪类物品</button>
+          <button class="candy-btn" type="button" data-ok="0">🔋 只是小车没电啦</button>
+        </div>
+      </div>`;
+      m.querySelectorAll('#l2c0 button').forEach(b => {
+        b.addEventListener('click', () => {
+          if (b.dataset.ok === '1') {
+            SFX.ok(); b.classList.add('win');
+            setTimeout(() => { G.l2Sub = 1; renderL2(); }, 520);
+          } else { SFX.bad(); b.classList.add('oops'); }
+        });
+      });
+    } else {
+      const p = G.l2Pins;
+      const full = p.loc && p.lamp && p.desk && p.chair;
+      m.innerHTML = `<div class="scene-enter">
+        <div class="treasure-tray">
+          <div class="t-slot ${p.loc ? 'lit' : ''}">${p.loc ? '📍 8幢3楼东 ★' : '📍 待点门牌'}</div>
+          <div class="t-slot ${p.lamp ? 'lit' : ''}">${p.lamp ? '💡 电灯 8 盏 ★' : '💡 待点顶灯'}</div>
+          <div class="t-slot ${p.desk ? 'lit' : ''}">${p.desk ? '🪑 课桌 40 张 ★' : '🪑 待点课桌'}</div>
+          <div class="t-slot ${p.chair ? 'lit' : ''}">${p.chair ? '💺 椅子 40 把 ★' : '💺 待点椅子'}</div>
+        </div>
+
+        <div class="diorama-box">
+          <img src="assets/s2_classroom.webp" alt="3D卡通阳光教室">
+          <button class="hotspot-pin ${p.loc ? 'done' : ''}" type="button" data-pin="loc" style="right:4%;top:28%">
+            ${p.loc ? '✓ 8幢3楼东侧' : '📍 点门牌：8幢3楼东'}
+          </button>
+          <button class="hotspot-pin ${p.lamp ? 'done' : ''}" type="button" data-pin="lamp" style="left:36%;top:7%">
+            ${p.lamp ? '✓ 电灯 8 盏' : '💡 点顶灯：共 8 盏'}
+          </button>
+          <button class="hotspot-pin ${p.desk ? 'done' : ''}" type="button" data-pin="desk" style="left:12%;bottom:30%">
+            ${p.desk ? '✓ 课桌 40 张' : '🪑 点课桌：共 40 张'}
+          </button>
+          <button class="hotspot-pin ${p.chair ? 'done' : ''}" type="button" data-pin="chair" style="right:13%;bottom:13%">
+            ${p.chair ? '✓ 椅子 40 把' : '💺 点椅子：共 40 把'}
+          </button>
+        </div>
+
+        ${full ? `
+          <div class="prompt-line">教室里有 40 张课桌，编码末尾的「序号」留几位数字最整齐？</div>
+          <div class="candy-choices" id="l2Dig">
+            <button class="candy-btn" type="button" data-d="1">1 位（1～9）</button>
+            <button class="candy-btn ${G.l2Dig ? 'win' : ''}" type="button" data-d="2">2 位（01～40）</button>
+            <button class="candy-btn" type="button" data-d="5">5 位（00001）</button>
+          </div>
+        ` : `<div class="prompt-line">👆 点击卡通教室里的 4 个发光泡泡，收集物品数据！</div>`}
+        <div id="l2Toast"></div>
+      </div>`;
+
+      m.querySelectorAll('[data-pin]').forEach(b => {
+        b.addEventListener('click', () => { SFX.pop(); G.l2Pins[b.dataset.pin] = true; renderL2(); });
+      });
+
+      m.querySelectorAll('#l2Dig button').forEach(b => {
+        b.addEventListener('click', () => {
+          const toast = document.getElementById('l2Toast');
+          if (b.dataset.d === '2') {
+            SFX.ok(); G.l2Dig = true; b.classList.add('win');
+            grantStar(2);
+            toast.innerHTML = `<div class="bubble-banner ok">🎉 01～40 两位数字既够用又整齐！<button class="gold-cta" id="nxt3" type="button" style="min-height:40px;padding:5px 16px;font-size:0.92rem;margin-left:10px">去第 3 关：打标签 →</button></div>`;
+            document.getElementById('nxt3').addEventListener('click', () => switchLevel(3));
+          } else {
+            SFX.bad(); b.classList.add('oops');
+            toast.innerHTML = `<div class="bubble-banner bad">${b.dataset.d === '1' ? '1 位数编到第 10 张课桌就会变长短不一哦！' : '5 位数太长啦，不够简洁！'}</div>`;
+          }
+        });
+      });
+    }
+
+    document.querySelectorAll('[data-s2]').forEach(b => {
+      b.addEventListener('click', () => { SFX.tap(); G.l2Sub = Number(b.dataset.s2); renderL2(); });
+    });
+  }
+
+  /* ==================== 5. 第三关：打标签（糖果积木拆解 + 机械五滚轮打标机） ==================== */
+  const BRICKS_5 = [
+    { pos: '1-2 位', val: '08', name: '幢号', desc: '08 代表 8 幢教学楼！不足两位补 0，全校 12 幢楼编码长度都统一。' },
+    { pos: '第 3 位', val: '3',  name: '楼层', desc: '3 代表 3 楼教室！' },
+    { pos: '第 4 位', val: 'E',  name: '方位', desc: 'E 代表东侧（East），西侧是 W（West）！' },
+    { pos: '第 5 位', val: '2',  name: '类别', desc: '约定 1 = 课桌、2 = 电灯、3 = 椅子，这里 2 就是电灯！' },
+    { pos: '6-7 位', val: '01', name: '序号', desc: '01 代表第 1 件物品，保证每件物品编码唯一！' }
+  ];
+
+  const ORDERS_3 = [
+    { name: '🪑 8 幢 3 楼东侧 · 第 1 张课桌', code: '083E101', parts: ['08', '3', 'E', '1', '01'] },
+    { name: '💡 8 幢 3 楼东侧 · 第 3 盏电灯', code: '083E203', parts: ['08', '3', 'E', '2', '03'] },
+    { name: '💺 8 幢 3 楼东侧 · 第 5 把椅子', code: '083E305', parts: ['08', '3', 'E', '3', '05'] }
+  ];
+
+  const DRUMS = [
+    Array.from({ length: 12 }, (_, i) => ({ v: String(i + 1).padStart(2, '0'), s: (i + 1) + '幢' })),
+    Array.from({ length: 5 },  (_, i) => ({ v: String(i + 1), s: (i + 1) + '楼' })),
+    [{ v: 'E', s: '东侧' }, { v: 'W', s: '西侧' }, { v: 'S', s: '南侧' }, { v: 'N', s: '北侧' }],
+    [{ v: '1', s: '课桌' }, { v: '2', s: '电灯' }, { v: '3', s: '椅子' }],
+    Array.from({ length: 15 }, (_, i) => ({ v: String(i + 1).padStart(2, '0'), s: '第' + (i + 1) + '件' }))
+  ];
+
+  function renderL3() {
+    const m = document.getElementById('arenaMount');
+    setRibbon(
+      '位置 + 类别 + 序号 = 7 位整齐好编码！',
+      `<button class="sub-pill ${G.l3Sub === 0 ? 'on' : 'done'}" type="button" data-s3="0">1 糖果积木拆解</button>
+       <button class="sub-pill ${G.l3Sub === 1 ? 'on' : ''} ${G.stars[3] ? 'done' : ''}" type="button" data-s3="1">2 咔哒打标机</button>`
+    );
+
+    if (G.l3Sub === 0) {
+      const cur = BRICKS_5[G.l3Seg];
+      m.innerHTML = `<div class="scene-enter">
+        <div class="story-split">
+          <div class="art-frame">
+            <img src="assets/s3_machine.webp" alt="咔哒齿轮编码工坊">
+            <span class="art-caption">⚙️ 7 位编码：8幢3楼东第1盏灯</span>
+          </div>
+          <div class="toy-arena">
+            <div style="font-size:0.88rem;font-weight:600;color:var(--ink-soft);margin-bottom:14px">👇 点一点五块糖果积木，看它代表什么：</div>
+            <div class="candy-bricks-5" id="b5Row">
+              ${BRICKS_5.map((b, i) => `
+                <button class="jelly-brick jb-${i} ${i === G.l3Seg ? 'picked' : ''}" type="button" data-bi="${i}">
+                  <div class="jb-pos">${b.pos}</div>
+                  <div class="jb-val">${b.val}</div>
+                  <div class="jb-name">${b.name}</div>
+                </button>
+              `).join('')}
+            </div>
+            <div class="bubble-banner ok" style="width:100%;margin-top:16px">${cur.desc}</div>
+          </div>
+        </div>
+        <div style="text-align:center;margin-top:16px">
+          <button class="gold-cta" id="goPrinter" type="button">看懂啦！亲手去打 3 张标签 →</button>
+        </div>
+      </div>`;
+
+      m.querySelectorAll('#b5Row button').forEach(b => {
+        b.addEventListener('click', () => { SFX.tap(); G.l3Seg = Number(b.dataset.bi); renderL3(); });
+      });
+      document.getElementById('goPrinter').addEventListener('click', () => { SFX.pop(); G.l3Sub = 1; renderL3(); });
+    } else {
+      const ord = ORDERS_3[G.l3Task];
+      const w = G.l3Wheels;
+      const titles = ['幢号', '楼层', '方位', '类别', '序号'];
+
+      m.innerHTML = `<div class="scene-enter">
+        <div style="display:flex;justify-content:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          ${ORDERS_3.map((o, i) => `
+            <button class="chip-btn ${i === G.l3Task ? 'on' : ''}" type="button" data-ot="${i}">
+              ${G.l3Done[i] ? '★ ' + o.code : '任务 ' + (i + 1)}
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="story-split">
+          <div class="art-frame" style="background:#fff6df;padding:14px;align-items:center;justify-content:center;text-align:center">
+            <img src="assets/s3_machine.webp" alt="打标任务" style="height:130px;min-height:130px;border-radius:14px;border:2px solid var(--outline)">
+            <div style="font-size:1.08rem;font-weight:600;margin-top:10px">${ord.name}</div>
+            <div style="margin-top:6px;padding:4px 11px;border-radius:999px;background:#ffe6ec;border:2px solid var(--outline);font-size:0.82rem;font-weight:600;color:#ad2041">
+              类别码：1 课桌 · 2 电灯 · 3 椅子
+            </div>
+          </div>
+
+          <div class="drum-console">
+            <div class="wheel-5">
+              ${DRUMS.map((list, c) => {
+                const cur = list.find(x => x.v === w[c]) || list[0];
+                return `<div class="w-slot">
+                  <div class="w-lbl">${titles[c]}</div>
+                  <button class="w-arrow" type="button" data-c="${c}" data-d="-1">▲</button>
+                  <div class="w-window" id="ww-${c}">
+                    <div class="w-code">${cur.v}</div>
+                    <div class="w-sub">${cur.s}</div>
+                  </div>
+                  <button class="w-arrow" type="button" data-c="${c}" data-d="1">▼</button>
+                </div>`;
+              }).join('')}
+            </div>
+
+            <button class="gold-cta" id="btnPrint" type="button" style="width:100%">
+              🖨️ 咔哒打印贴纸（${w.join('')}）
+            </button>
+
+            <div class="sticker-tray" id="stTray">
+              <div class="bars-graphic"><div class="red-laser"></div></div>
+              <div style="font-family:var(--mono);font-size:1.3rem;font-weight:600;letter-spacing:0.12em" id="stText">
+                ${G.l3Done[G.l3Task] ? ord.code + ' ★合格' : '拨好滚轮点打印'}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div id="l3Toast"></div>
+      </div>`;
+
+      m.querySelectorAll('[data-ot]').forEach(b => {
+        b.addEventListener('click', () => { SFX.tap(); G.l3Task = Number(b.dataset.ot); renderL3(); });
+      });
+
+      m.querySelectorAll('.w-arrow').forEach(btn => {
+        btn.addEventListener('click', () => {
+          SFX.tap();
+          const c = Number(btn.dataset.c), d = Number(btn.dataset.d);
+          const list = DRUMS[c];
+          let idx = list.findIndex(x => x.v === G.l3Wheels[c]);
+          idx = (idx + d + list.length) % list.length;
+          G.l3Wheels[c] = list[idx].v;
+          renderL3();
+          const win = document.getElementById('ww-' + c);
+          if (win) win.classList.add('flip');
+        });
+      });
+
+      document.getElementById('btnPrint').addEventListener('click', () => {
+        const code = G.l3Wheels.join('');
+        const toast = document.getElementById('l3Toast');
+        if (code === ord.code) {
+          SFX.ok();
+          G.l3Done[G.l3Task] = true;
+          const tr = document.getElementById('stTray');
+          document.getElementById('stText').textContent = code + ' ★贴标完成';
+          tr.classList.remove('out');
+          void tr.offsetWidth;
+          tr.classList.add('out');
+
+          if ([0, 1, 2].every(k => G.l3Done[k])) {
+            grantStar(3);
+            toast.innerHTML = `<div class="bubble-banner ok">🎉 3 张标签全部打印成功！<button class="gold-cta" id="nxt4" type="button" style="min-height:40px;padding:5px 16px;font-size:0.92rem;margin-left:10px">去第 4 关：极速修 →</button></div>`;
+            document.getElementById('nxt4').addEventListener('click', () => switchLevel(4));
+          } else {
+            const nx = [0, 1, 2].find(k => !G.l3Done[k]);
+            toast.innerHTML = `<div class="bubble-banner ok">★ 贴好啦！下一件物品滑过来咯……</div>`;
+            setTimeout(() => { if (G.lv === 3) { G.l3Task = nx; renderL3(); } }, 850);
+          }
+        } else {
+          SFX.bad();
+          const nm = ['幢号', '楼层', '方位', '类别(1桌/2灯/3椅)', '序号'];
+          let msg = '再检查一下滚轮数字哦！';
+          for (let i = 0; i < 5; i++) {
+            if (G.l3Wheels[i] !== ord.parts[i]) {
+              msg = `第 ${i + 1} 个滚轮【${nm[i]}】要调成 ${ord.parts[i]} 哦！`;
+              break;
+            }
+          }
+          toast.innerHTML = `<div class="bubble-banner bad">🔧 ${msg}</div>`;
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-s3]').forEach(b => {
+      b.addEventListener('click', () => { SFX.tap(); G.l3Sub = Number(b.dataset.s3); renderL3(); });
+    });
+  }
+
+  /* ==================== 6. 第四关：极速修（咻咻维修车 + 逐题大场景派单） ==================== */
+  const DISPATCH = [
+    {
+      bad: true, code: '3楼灯2', tip: '有人没按规则，只写「3楼灯2」……点一盏试试？',
+      items: ['💡 6 幢 3 楼东 · 第 2 盏灯', '💡 8 幢 3 楼西 · 第 2 盏灯', '💡 8 幢 3 楼东 · 第 2 盏灯', '🪑 8 幢 3 楼东 · 第 2 张桌'], ans: -1
+    },
+    {
+      bad: false, code: '083E204', tip: '7 位规范码：08幢 · 3楼 · E东 · 2灯 · 04号',
+      items: ['🪑 8 幢 3 楼东 · 第 4 张课桌', '💡 8 幢 3 楼东 · 第 4 盏电灯', '💡 8 幢 3 楼西 · 第 4 盏电灯', '💺 8 幢 3 楼东 · 第 4 把椅子'], ans: 1
+    },
+    {
+      bad: false, code: '102W109', tip: '看准 W（西侧）和类别 1（课桌）！',
+      items: ['🪑 10 幢 2 楼东 · 第 9 张课桌', '💡 10 幢 2 楼西 · 第 9 盏电灯', '🪑 10 幢 2 楼西 · 第 9 张课桌', '💺 10 幢 2 楼西 · 第 9 把椅子'], ans: 2
+    }
+  ];
+
+  const SCENES_4 = [
+    { q: '🏟️ 操场两头相隔 150 米，太吵听不见说话，派哪种编码去？', ans: 'flag' },
+    { q: '🔦 停电的黑屋子里看不见手势，也不能大声喊，派哪种编码？', ans: 'morse' },
+    { q: '📚 图书馆有上千本新书，想一秒分清类别，派哪种编码？', ans: 'color' },
+    { q: '🤫 老师站在前排同学面前，悄悄示意「准备好了」，派哪种编码？', ans: 'gesture' }
+  ];
+
+  function renderL4() {
+    clearTimer();
+    const m = document.getElementById('arenaMount');
+    setRibbon(
+      '好编码「读得快、解得准」，还要为不同环境选对编码方式！',
+      `<button class="sub-pill ${G.l4Sub === 0 ? 'on' : 'done'}" type="button" data-s4="0">1 咻咻维修车</button>
+       <button class="sub-pill ${G.l4Sub === 1 ? 'on' : ''} ${G.stars[4] ? 'done' : ''}" type="button" data-s4="1">2 场景大比拼</button>`
+    );
+
+    if (G.l4Sub === 0) {
+      if (G.l4Rd >= DISPATCH.length) {
+        const avg = G.l4Sec.length ? (G.l4Sec.reduce((a, b) => a + b, 0) / G.l4Sec.length).toFixed(1) : '2.1';
+        m.innerHTML = `<div class="scene-enter" style="text-align:center">
+          <div class="story-split">
+            <div class="art-frame"><img src="assets/s4_rover.webp" alt="咻咻维修车"></div>
+            <div class="toy-arena">
+              <div style="font-size:1.18rem;font-weight:600;margin-bottom:12px">📊 传递解码速度大对比</div>
+              <div style="width:100%;display:grid;gap:12px;text-align:left">
+                <div>
+                  <div style="display:flex;justify-content:space-between;font-weight:600;color:var(--bad-dk)"><span>乱写「3楼灯2」</span><span>跑错教室 · 无法解码</span></div>
+                  <div style="height:16px;border-radius:999px;border:2px solid var(--outline);background:#fff;overflow:hidden;margin-top:4px"><div style="width:90%;height:100%;background:#ef4756"></div></div>
+                </div>
+                <div>
+                  <div style="display:flex;justify-content:space-between;font-weight:600;color:var(--ok-dk)"><span>7 位规范编码</span><span>平均 ${avg} 秒 · 100% 精准！</span></div>
+                  <div style="height:16px;border-radius:999px;border:2px solid var(--outline);background:#fff;overflow:hidden;margin-top:4px"><div style="width:28%;height:100%;background:#24c472"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:16px"><button class="gold-cta" id="toScBtn" type="button">下一步：4 个场景派谁去 →</button></div>
+        </div>`;
+        document.getElementById('toScBtn').addEventListener('click', () => { SFX.pop(); G.l4Sub = 1; renderL4(); });
+      } else {
+        const r = DISPATCH[G.l4Rd];
+        const t0 = performance.now();
+        m.innerHTML = `<div class="scene-enter">
+          <div class="story-split">
+            <div class="art-frame">
+              <img src="assets/s4_rover.webp" alt="咻咻维修车出动">
+              <span class="art-caption">⚡ 极速报修呼叫中心</span>
+            </div>
+            <div class="toy-arena" style="align-items:stretch">
+              <div style="background:#203144;color:#fff;border:2.5px solid var(--outline);border-radius:16px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+                <div>
+                  <span style="font-size:0.82rem;color:#b9d6f5">报修码：</span>
+                  <strong style="font-family:var(--mono);font-size:1.55rem;color:#ffe066;margin-left:4px">${r.code}</strong>
+                </div>
+                <span id="rTimer" style="font-family:var(--mono);font-weight:600;color:#74f3b0">0.0 秒</span>
+              </div>
+              <div style="font-size:0.86rem;color:var(--ink-soft);font-weight:600;margin-top:6px">${r.tip}</div>
+              <div class="rover-lane"><div class="rover-badge" id="rCar">🤖 咻咻维修车出发！</div></div>
+              <div class="card-4-grid" id="rGrid">
+                ${r.items.map((it, idx) => `<button class="candy-btn" type="button" data-ri="${idx}" style="font-size:0.94rem;padding:10px 12px">${it}</button>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div id="l4Toast"></div>
+        </div>`;
+
+        if (!r.bad) {
+          timerHandle = setInterval(() => {
+            const el = document.getElementById('rTimer');
+            if (!el) { clearTimer(); return; }
+            el.textContent = ((performance.now() - t0) / 1000).toFixed(1) + ' 秒';
+          }, 120);
+        }
+
+        m.querySelectorAll('#rGrid button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.ri);
+            const car = document.getElementById('rCar');
+            const toast = document.getElementById('l4Toast');
+            if (r.bad) {
+              SFX.bad();
+              car.classList.add('dizzy');
+              car.textContent = '😵 3 间教室都有 2 号灯，跑晕啦！';
+              toast.innerHTML = `<div class="bubble-banner bad">「3楼灯2」信息不全无法定位！马上切换 7 位规范编码 →</div>`;
+              setTimeout(() => { if (G.lv === 4) { G.l4Rd = 1; renderL4(); } }, 1400);
+              return;
+            }
+            if (idx === r.ans) {
+              clearTimer();
+              SFX.ok();
+              btn.classList.add('win');
+              const sec = Math.min(15, (performance.now() - t0) / 1000);
+              G.l4Sec.push(sec);
+              car.style.transform = 'translateX(150px)';
+              car.textContent = `★ ${sec.toFixed(1)} 秒修好！`;
+              setTimeout(() => { if (G.lv === 4) { G.l4Rd++; renderL4(); } }, 760);
+            } else {
+              SFX.bad();
+              btn.classList.add('oops');
+              toast.innerHTML = `<div class="bubble-banner bad">再核对一下幢号、方位(E东/W西)和类别(1桌/2灯/3椅)哦！</div>`;
+            }
+          });
+        });
+      }
+    } else {
+      const sc = SCENES_4[G.l4Sc];
+      m.innerHTML = `<div class="scene-enter">
+        <div class="story-split">
+          <div class="art-frame">
+            <img src="assets/s1_signals.webp" alt="编码场景大比拼">
+            <span class="art-caption">🎯 场景派单 ${G.l4Sc + 1} / 4</span>
+          </div>
+          <div class="toy-arena">
+            <div style="font-size:0.88rem;font-weight:600;color:#8c5800;margin-bottom:8px">没有最好的编码，只有最适合场景的编码！</div>
+            <div style="font-size:1.22rem;font-weight:600;text-align:center;padding:8px 12px">${sc.q}</div>
+          </div>
+        </div>
+        <div class="candy-choices" id="scChoices" style="margin-top:16px">
+          <button class="candy-btn" type="button" data-k="gesture">✋ 手势编码</button>
+          <button class="candy-btn" type="button" data-k="flag">🚩 旗语编码</button>
+          <button class="candy-btn" type="button" data-k="color">🎨 颜色编码</button>
+          <button class="candy-btn" type="button" data-k="morse">📻 摩尔斯码</button>
+        </div>
+        <div id="l4Toast"></div>
+      </div>`;
+
+      m.querySelectorAll('#scChoices button').forEach(b => {
+        b.addEventListener('click', () => {
+          const toast = document.getElementById('l4Toast');
+          if (b.dataset.k === sc.ans) {
+            SFX.ok(); b.classList.add('win');
+            G.l4ScOk[G.l4Sc] = true;
+            if (Object.keys(G.l4ScOk).length >= 4) {
+              grantStar(4);
+              toast.innerHTML = `<div class="bubble-banner ok">🎉 4 个现场全部派单正确！<button class="gold-cta" id="nxt5" type="button" style="min-height:40px;padding:5px 16px;font-size:0.92rem;margin-left:10px">去第 5 关：小医生 →</button></div>`;
+              document.getElementById('nxt5').addEventListener('click', () => switchLevel(5));
+            } else {
+              setTimeout(() => { if (G.lv === 4) { G.l4Sc = (G.l4Sc + 1) % 4; renderL4(); } }, 580);
+            }
+          } else {
+            SFX.bad(); b.classList.add('oops');
+            toast.innerHTML = `<div class="bubble-banner bad">远距离选旗语，黑屋静音选摩尔斯码，分类选颜色，面对面选手势！</div>`;
+          }
+        });
+      });
+    }
+
+    document.querySelectorAll('[data-s4]').forEach(b => {
+      b.addEventListener('click', () => { SFX.tap(); G.l4Sub = Number(b.dataset.s4); renderL4(); });
+    });
+  }
+
+  /* ==================== 7. 第五关：小医生（3D卡通诊所 + 逐个病例治疗） ==================== */
+  const PATIENTS_4 = [
+    { who: '小明', bug: '位数长短不一', say: '1 号桌写 83E11（5位），12 号写 123E112（7位），被误读成 83 幢楼！', bad: '<span style="color:#ff8787">8</span>3E1<span style="color:#ff8787">1</span> 与 123E112', good: '★ 083E101 与 123E112', rx: 'pad' },
+    { who: '小芳', bug: '信息缺漏', say: '全校 12 幢楼，电灯码只写了 3E206，电工叔叔跑错去 1 幢楼！', bad: '<span style="color:#ff8787">[?缺幢号]</span> 3E206', good: '★ 083E206', rx: 'add' },
+    { who: '小强', bug: '容易重复混淆', say: '班里 40 把椅子全贴 083E3，坏了一把分不清是谁！', bad: '083E3 = 083E3 = 083E3', good: '★ 083E301 ～ 083E340', rx: 'seq' },
+    { who: '小刚', bug: '不够简洁', say: '编码写了 38 个字母数字，标签印不下还老抄错！', bad: '<span style="color:#ff8787">ZJS-XXSCHOOL-BLDG08-</span>3E101', good: '★ 083E101（精简 7 位）', rx: 'cut' }
+  ];
+
+  function renderL5() {
+    const m = document.getElementById('arenaMount');
+    setRibbon(
+      '优化不是推翻重来，而是对症调整！治好 4 份问题编码：',
+      PATIENTS_4.map((p, i) => `<button class="sub-pill ${G.l5Idx === i ? 'on' : ''} ${G.l5Ok[i] ? 'done' : ''}" type="button" data-p5="${i}">${G.l5Ok[i] ? '★ ' : ''}${p.who}</button>`).join('')
+    );
+
+    const p = PATIENTS_4[G.l5Idx];
+    const ok = Boolean(G.l5Ok[G.l5Idx]);
+    m.innerHTML = `<div class="scene-enter">
+      <div class="story-split">
+        <div class="art-frame">
+          <img src="assets/s5_clinic.webp" alt="编码小医生诊所">
+          <span class="art-caption">🩺 编码优化小诊所</span>
+        </div>
+        <div class="toy-arena">
+          <div class="xray-monitor ${ok ? 'healed' : ''}">
+            <div class="scan-ray"></div>
+            <div style="font-size:0.84rem;color:#93c5fd;font-weight:600">患者：${p.who}的编码方案</div>
+            <div style="margin:6px 0 10px;font-size:0.95rem">${p.say}</div>
+            <div style="font-family:var(--mono);font-size:1.45rem;font-weight:600;background:rgba(0,0,0,0.3);padding:10px;border-radius:12px;text-align:center;color:${ok ? '#74f3b0' : '#fff'};word-break:break-all">
+              ${ok ? p.good : p.bad}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="prompt-line">给${p.who}选哪张优化处方最对症？</div>
+      <div class="candy-choices" id="rxList">
+        <button class="candy-btn ${ok && p.rx === 'pad' ? 'win' : ''}" type="button" data-rx="pad">📏 补 0 统一长度</button>
+        <button class="candy-btn ${ok && p.rx === 'add' ? 'win' : ''}" type="button" data-rx="add">➕ 补上幢号段</button>
+        <button class="candy-btn ${ok && p.rx === 'seq' ? 'win' : ''}" type="button" data-rx="seq">🔢 加序号防重码</button>
+        <button class="candy-btn ${ok && p.rx === 'cut' ? 'win' : ''}" type="button" data-rx="cut">✂️ 删冗余缩位数</button>
+      </div>
+      <div id="l5Toast"></div>
+    </div>`;
+
+    document.querySelectorAll('[data-p5]').forEach(b => {
+      b.addEventListener('click', () => { SFX.tap(); G.l5Idx = Number(b.dataset.p5); renderL5(); });
+    });
+
+    m.querySelectorAll('#rxList button').forEach(b => {
+      b.addEventListener('click', () => {
+        const toast = document.getElementById('l5Toast');
+        if (b.dataset.rx === p.rx) {
+          SFX.ok();
+          G.l5Ok[G.l5Idx] = true;
+          renderL5();
+          const t2 = document.getElementById('l5Toast');
+          if ([0, 1, 2, 3].every(k => G.l5Ok[k])) {
+            grantStar(5);
+            t2.innerHTML = `<div class="bubble-banner ok">🎉 4 位同学全治好啦！<button class="gold-cta" id="nxt6" type="button" style="min-height:40px;padding:5px 16px;font-size:0.92rem;margin-left:10px">去第 6 关：考同桌 →</button></div>`;
+            document.getElementById('nxt6').addEventListener('click', () => switchLevel(6));
+          } else {
+            const nx = [0, 1, 2, 3].find(k => !G.l5Ok[k]);
+            t2.innerHTML = `<div class="bubble-banner ok">★ 对症下药（病因：${p.bug}）！下一位同学请进……</div>`;
+            setTimeout(() => { if (G.lv === 5) { G.l5Idx = nx; renderL5(); } }, 850);
+          }
+        } else {
+          SFX.bad(); b.classList.add('oops');
+          toast.innerHTML = `<div class="bubble-banner bad">再看一眼故障原因，换一张处方试试！</div>`;
+        }
+      });
+    });
+  }
+
+  /* ==================== 8. 第六关：考同桌（点击糖果积木定规则 + 互测与烫金证书） ==================== */
+  const ZONES = [
+    { name: '🏫 教室', z: [['08', 'A', '8幢'], ['12', 'B', '12幢']], c: [['1', 'Z', '课桌'], ['2', 'D', '电灯'], ['3', 'Y', '椅子']] },
+    { name: '📚 图书馆', z: [['01', 'A', '一馆'], ['02', 'B', '二馆']], c: [['1', 'K', '科普书'], ['2', 'G', '故事书'], ['3', 'H', '绘本书']] },
+    { name: '🔬 实验室', z: [['03', 'A', '实验楼'], ['05', 'B', '创客楼']], c: [['1', 'X', '显微镜'], ['2', 'Q', '地球仪'], ['3', 'J', '机器人']] },
+    { name: '🏀 器材室', z: [['01', 'A', '球类馆'], ['02', 'B', '田径库']], c: [['1', 'L', '篮球'], ['2', 'T', '跳绳'], ['3', 'Z', '足球']] }
+  ];
+  const EX_ITEMS = [
+    { z: 0, f: 3, d: ['E', '1', '东'], c: 0, s: 5 },
+    { z: 0, f: 2, d: ['W', '2', '西'], c: 1, s: 12 },
+    { z: 1, f: 4, d: ['E', '1', '东'], c: 2, s: 8 }
+  ];
+  const ALPH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+  function getCfg() { return { dom: G.l6Dom, z: G.l6Z, f: G.l6F, d: G.l6D, c: G.l6C, s: G.l6S }; }
+  function encodeTok(cfg) {
+    const v = (cfg.dom & 3) | ((cfg.z & 3) << 2) | ((cfg.f & 1) << 4) | ((cfg.d & 3) << 5) | ((cfg.c & 3) << 7) | ((cfg.s & 3) << 9);
+    return `KD-${ALPH[v & 31]}${ALPH[(v >> 5) & 31]}${ALPH[(v >> 10) & 31]}${ALPH[(v * 7 + 11) & 31]}`;
+  }
+  function decodeTok(str) {
+    const s = (str || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^KD/, '');
+    if (s.length !== 4) return null;
+    const a = [...s].map(ch => ALPH.indexOf(ch));
+    if (a.some(i => i < 0)) return null;
+    const v = a[0] | (a[1] << 5) | (a[2] << 10);
+    if (((v * 7 + 11) & 31) !== a[3]) return null;
+    return { dom: v & 3, z: (v >> 2) & 3, f: (v >> 4) & 1, d: (v >> 5) & 3, c: (v >> 7) & 3, s: (v >> 9) & 3 };
+  }
+
+  function makeSample(cfg, it) {
+    const dm = ZONES[cfg.dom] || ZONES[0];
+    const zi = dm.z[it.z], ci = dm.c[it.c];
+    let cd = '';
+    if (cfg.z === 0) cd += zi[0]; else if (cfg.z === 1) cd += zi[1];
+    if (cfg.f === 0) cd += String(it.f);
+    if (cfg.d === 0) cd += it.d[0]; else if (cfg.d === 1) cd += it.d[1];
+    if (cfg.c === 0) cd += ci[0]; else if (cfg.c === 1) cd += ci[1];
+    if (cfg.s === 0) cd += String(it.s).padStart(2, '0'); else if (cfg.s === 1) cd += String(it.s);
+    return { code: cd || '空', text: `${zi[2]}${it.f}层${it.d[2]}侧 · 第${it.s}件${ci[2]}` };
+  }
+
+  function explainCfg(cfg) {
+    const dm = ZONES[cfg.dom] || ZONES[0];
+    const out = [];
+    if (cfg.z === 0) out.push(`场馆(${dm.z.map(x => x[0] + '=' + x[2]).join('/')})`);
+    else if (cfg.z === 1) out.push(`场馆(${dm.z.map(x => x[1] + '=' + x[2]).join('/')})`);
+    if (cfg.f === 0) out.push('层号');
+    if (cfg.d === 0) out.push('方位(E东/W西)'); else if (cfg.d === 1) out.push('方位(1东/2西)');
+    if (cfg.c === 0) out.push(`类别(${dm.c.map(x => x[0] + '=' + x[2]).join('·')})`);
+    else if (cfg.c === 1) out.push(`类别(${dm.c.map(x => x[1] + '=' + x[2]).join('·')})`);
+    if (cfg.s === 0) out.push('序号(2位补零)'); else if (cfg.s === 1) out.push('序号(不补零)');
+    return out.join(' + ');
+  }
+
+  function renderL6() {
+    const m = document.getElementById('arenaMount');
+    setRibbon(
+      '点糖果积木定好你的学校编码，请同桌破译就能拿大奖杯！',
+      ZONES.map((z, i) => `<button class="sub-pill ${G.l6Dom === i ? 'on' : ''}" type="button" data-zd="${i}">${z.name}</button>`).join('')
+    );
+
+    const cfg = getCfg();
+    const sm = makeSample(cfg, EX_ITEMS[G.l6Roll % EX_ITEMS.length]);
+    const okU = cfg.c < 2 && cfg.s < 2;
+    const okP = cfg.z < 2 && (cfg.f === 0 || cfg.d < 2);
+    const okL = cfg.s === 0;
+    const pass = okU && okP && okL;
+    const tok = encodeTok(cfg);
+
+    const bs = [
+      { k: 'l6Z', m: 3, c: 0, t: '① 场馆', v: ['08', 'A', '关'][cfg.z], s: ['2位数字', '字母', '关闭'][cfg.z], off: cfg.z === 2 },
+      { k: 'l6F', m: 2, c: 1, t: '② 楼层', v: ['3', '关'][cfg.f], s: ['层号', '关闭'][cfg.f], off: cfg.f === 1 },
+      { k: 'l6D', m: 3, c: 2, t: '③ 方位', v: ['E', '1', '关'][cfg.d], s: ['字母E/W', '数字1/2', '关闭'][cfg.d], off: cfg.d === 2 },
+      { k: 'l6C', m: 3, c: 3, t: '④ 类别', v: ['1', 'Z', '关'][cfg.c], s: ['数字1~3', '首字母', '关闭'][cfg.c], off: cfg.c === 2 },
+      { k: 'l6S', m: 3, c: 4, t: '⑤ 序号', v: ['05', '5', '关'][cfg.s], s: ['2位补零', '不补零', '关闭'][cfg.s], off: cfg.s === 2 }
+    ];
+
+    m.innerHTML = `<div class="scene-enter">
+      <div class="story-split">
+        <div class="art-frame">
+          <img src="assets/s6_trophy.webp" alt="编码设计师领奖台">
+          <span class="art-caption">🏆 首席设计师工坊</span>
+        </div>
+        <div class="toy-arena">
+          <div style="font-size:0.84rem;font-weight:600;color:var(--ink-soft);margin-bottom:12px">👇 点击任意积木，切换你们小组的编码规则：</div>
+          <div class="candy-bricks-5" id="myBricks">
+            ${bs.map(b => `
+              <button class="jelly-brick jb-${b.c} ${b.off ? 'off' : ''}" type="button" data-k="${b.k}" data-m="${b.m}">
+                <div class="jb-pos">${b.t}</div>
+                <div class="jb-val">${b.v}</div>
+                <div class="jb-name">${b.s}</div>
+              </button>
+            `).join('')}
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:12px 0 10px;font-size:0.84rem;font-weight:600">
+            <span style="padding:4px 11px;border-radius:999px;border:2px solid var(--outline);background:${okU ? '#99f6c4' : '#ffc9cf'}">${okU ? '🟢 唯一不重' : '🔴 缺类别/序号'}</span>
+            <span style="padding:4px 11px;border-radius:999px;border:2px solid var(--outline);background:${okP ? '#99f6c4' : '#ffc9cf'}">${okP ? '🟢 位置清楚' : '🔴 位置缺漏'}</span>
+            <span style="padding:4px 11px;border-radius:999px;border:2px solid var(--outline);background:${okL ? '#99f6c4' : '#ffc9cf'}">${okL ? '🟢 长度整齐' : '🔴 需2位补零'}</span>
+          </div>
+
+          <div style="background:#fff;border:2.5px solid var(--outline);border-radius:14px;padding:7px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;flex-wrap:wrap">
+            <span>样张：<strong style="font-family:var(--mono);font-size:1.3rem;color:#1659a8">${sm.code}</strong> <small style="color:var(--ink-soft)">（${sm.text}）</small></span>
+            <button class="chip-btn" id="btnRoll" type="button">🎲 换一件</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="candy-choices" style="margin-top:16px">
+        <button class="gold-cta" id="btnPeer" type="button">💻 考同桌 / 输密令（${tok}）</button>
+        <button class="candy-btn" id="btnCert" type="button">🏆 领烫金荣誉证书</button>
+        <button class="candy-btn" id="btnLife" type="button">🔍 生活中的编码彩蛋</button>
+      </div>
+    </div>`;
+
+    document.querySelectorAll('[data-zd]').forEach(b => {
+      b.addEventListener('click', () => { SFX.tap(); G.l6Dom = Number(b.dataset.zd); renderL6(); });
+    });
+    m.querySelectorAll('#myBricks button').forEach(b => {
+      b.addEventListener('click', () => {
+        SFX.pop();
+        G[b.dataset.k] = (G[b.dataset.k] + 1) % Number(b.dataset.m);
+        renderL6();
+      });
+    });
+    document.getElementById('btnRoll').addEventListener('click', () => { SFX.tap(); G.l6Roll++; renderL6(); });
+    document.getElementById('btnPeer').addEventListener('click', () => showPeerModal(cfg, tok));
+    document.getElementById('btnCert').addEventListener('click', () => showCertModal(pass, sm.code));
+    document.getElementById('btnLife').addEventListener('click', showLifeModal);
+  }
+
+  function showPeerModal(cfg, myTok) {
+    SFX.tap();
+    const mask = document.getElementById('popMask');
+    document.getElementById('popTitle').textContent = '💻 机房同桌解码大擂台';
+    const body = document.getElementById('popBody');
+    mask.classList.add('open');
+
+    function runQuiz(c, title) {
+      if (!(c.c < 2 && c.s < 2 && c.z < 2)) {
+        body.innerHTML = `<div class="bubble-banner bad">⚠️ 这套积木缺少场馆、类别或序号，会重码哦！先把三盏灯调成绿灯再来考同桌吧。</div>`;
+        return;
+      }
+      const target = makeSample(c, { z: 1, f: 3, d: ['W', '2', '西'], c: 1, s: 9 });
+      const list = [
+        { t: target.text, ok: true },
+        { t: makeSample(c, { z: 0, f: 3, d: ['E', '1', '东'], c: 1, s: 9 }).text, ok: false },
+        { t: makeSample(c, { z: 1, f: 3, d: ['W', '2', '西'], c: 0, s: 9 }).text, ok: false }
+      ].sort((a, b) => a.t.localeCompare(b.t, 'zh-CN'));
+
+      body.innerHTML = `
+        <div style="background:#e3f1ff;border:2px solid var(--outline);padding:9px 13px;border-radius:14px;font-size:0.9rem;margin-bottom:10px">
+          <strong>📖 规则说明（${title}）：</strong>${explainCfg(c)}
+        </div>
+        <div style="text-align:center;padding:12px;background:#fff8d9;border:2.5px solid var(--outline);border-radius:18px;margin-bottom:12px">
+          <div style="font-size:0.86rem;color:var(--ink-soft)">请同桌猜猜这串编码是哪件物品：</div>
+          <div style="font-family:var(--mono);font-size:2.1rem;font-weight:600;color:#1659a8;letter-spacing:0.1em">${target.code}</div>
+        </div>
+        <div style="display:grid;gap:9px" id="pqBtns">
+          ${list.map(o => `<button class="candy-btn" type="button" data-ok="${o.ok ? '1' : '0'}" style="justify-content:flex-start">${o.t}</button>`).join('')}
+        </div>
+        <div style="margin-top:12px;padding-top:10px;border-top:2px dashed var(--panel-line);display:flex;gap:8px;flex-wrap:wrap">
+          <input id="peerInp" type="text" maxlength="10" placeholder="或输入隔壁电脑同学的密令，如 ${myTok}" style="flex:1 1 200px;padding:8px 12px;border-radius:12px;border:2px solid var(--outline);font-family:var(--mono);text-transform:uppercase">
+          <button class="chip-btn on" id="peerGo" type="button">🔑 破译同学密令</button>
+        </div>
+        <div id="pqMsg"></div>
+      `;
+
+      body.querySelectorAll('#pqBtns button').forEach(b => {
+        b.addEventListener('click', () => {
+          if (b.dataset.ok === '1') {
+            SFX.ok(); b.classList.add('win');
+            grantStar(6);
+            document.getElementById('pqMsg').innerHTML = `<div class="bubble-banner ok">🎉 同桌一秒破译成功！恭喜拿下第 6 颗金星！</div>`;
+          } else {
+            SFX.bad(); b.classList.add('oops');
+            document.getElementById('pqMsg').innerHTML = `<div class="bubble-banner bad">差一点点，对照上面的规则说明再看一眼！</div>`;
+          }
+        });
+      });
+
+      document.getElementById('peerGo').addEventListener('click', () => {
+        const parsed = decodeTok(document.getElementById('peerInp').value);
+        if (!parsed) {
+          SFX.bad();
+          document.getElementById('pqMsg').innerHTML = `<div class="bubble-banner bad">密令不对哦，请核对同学屏幕上的 KD-XXXX 密令！</div>`;
+        } else {
+          SFX.pop();
+          runQuiz(parsed, '同学密令 ' + document.getElementById('peerInp').value.toUpperCase());
+        }
+      });
+    }
+
+    runQuiz(cfg, '我的密令 ' + myTok);
+  }
+
+  function showCertModal(pass, sampleCode) {
+    SFX.tap();
+    const mask = document.getElementById('popMask');
+    document.getElementById('popTitle').textContent = '🏆 首席编码工程师 · 烫金荣誉证书';
+    const body = document.getElementById('popBody');
+    mask.classList.add('open');
+
+    if (!pass) {
+      body.innerHTML = `<div class="bubble-banner bad">先把积木下方的 3 盏体检灯全部调成 🟢 绿灯，就能生成荣誉证书啦！</div>`;
+      return;
+    }
+
+    body.innerHTML = `
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <input id="cName" type="text" maxlength="16" value="${G.team || '四年级 特工小队'}" placeholder="输入你的姓名或小组名" style="flex:1 1 180px;padding:8px 12px;border-radius:12px;border:2.5px solid var(--outline)">
+        <button class="gold-cta" id="cPaint" type="button" style="min-height:42px;padding:6px 16px;font-size:0.95rem">✨ 刷新证书</button>
+        <button class="chip-btn on" id="cSave" type="button">💾 保存 PNG</button>
+      </div>
+      <canvas id="certCv" width="1200" height="740" style="width:100%;height:auto;border-radius:18px;border:3px solid var(--outline)"></canvas>
+    `;
+
+    function draw() {
+      const who = (document.getElementById('cName').value || '').trim() || '四年级 特工小队';
+      G.team = who;
+      persist();
+      grantStar(6);
+      const cv = document.getElementById('certCv');
+      const c = cv.getContext('2d');
+      c.clearRect(0, 0, 1200, 740);
+
+      c.fillStyle = '#fffdf5';
+      c.fillRect(0, 0, 1200, 740);
+      c.strokeStyle = '#2b201a';
+      c.lineWidth = 12;
+      c.strokeRect(18, 18, 1164, 704);
+      c.strokeStyle = '#ffb71b';
+      c.lineWidth = 10;
+      c.strokeRect(34, 34, 1132, 672);
+
+      // 顶部卡通丝带横幅
+      c.fillStyle = '#2b88f0';
+      c.fillRect(290, 68, 620, 74);
+      c.strokeStyle = '#2b201a';
+      c.lineWidth = 5;
+      c.strokeRect(290, 68, 620, 74);
+      c.fillStyle = '#ffe066';
+      c.font = '600 36px "PingFang SC", "Microsoft YaHei", sans-serif';
+      c.textAlign = 'center';
+      c.fillText('★ 奇幻编码特工局 · 荣誉认证 ★', 600, 117);
+
+      if (mascotImgObj.complete && mascotImgObj.naturalWidth > 0) {
+        c.save();
+        c.beginPath();
+        c.arc(165, 225, 72, 0, Math.PI * 2);
+        c.closePath();
+        c.clip();
+        c.drawImage(mascotImgObj, 93, 153, 144, 144);
+        c.restore();
+        c.beginPath();
+        c.arc(165, 225, 72, 0, Math.PI * 2);
+        c.strokeStyle = '#2b201a';
+        c.lineWidth = 5;
+        c.stroke();
+      }
+
+      c.fillStyle = '#231b16';
+      c.font = '600 50px "PingFang SC", "Microsoft YaHei", sans-serif';
+      c.fillText(who, 620, 222);
+
+      c.fillStyle = '#5c5046';
+      c.font = '600 23px "PingFang SC", "Microsoft YaHei", sans-serif';
+      c.fillText('圆满通关《编码的规则制订与验证优化》，获评校园首席编码工程师！', 620, 274);
+
+      c.fillStyle = '#fff5d6';
+      c.fillRect(110, 322, 980, 160);
+      c.strokeStyle = '#2b201a';
+      c.lineWidth = 4;
+      c.strokeRect(110, 322, 980, 160);
+
+      c.fillStyle = '#1659a8';
+      c.font = '600 32px "SF Mono", "Consolas", monospace';
+      c.fillText('设计代表编码：' + sampleCode, 600, 382);
+      c.fillStyle = '#11733f';
+      c.font = '600 24px "PingFang SC", "Microsoft YaHei", sans-serif';
+      c.fillText('黄金准则：位置 + 类别 + 序号  ·  唯一不重  ·  简洁整齐  ·  好传好懂', 600, 438);
+
+      STAGES.forEach((s, i) => {
+        const x = 165 + i * 174, y = 590, got = Boolean(G.stars[s.id]);
+        c.beginPath();
+        c.arc(x, y, 54, 0, Math.PI * 2);
+        c.fillStyle = got ? '#8df2bc' : '#efe9dc';
+        c.fill();
+        c.strokeStyle = '#2b201a';
+        c.lineWidth = 4;
+        c.stroke();
+        c.fillStyle = '#231b16';
+        c.font = '600 22px "PingFang SC", "Microsoft YaHei", sans-serif';
+        c.fillText(s.name, x, y - 4);
+        c.fillStyle = got ? '#0b4f2b' : '#867d70';
+        c.fillText(got ? '★已获星' : '待点亮', x, y + 26);
+      });
+    }
+
+    draw();
+    document.getElementById('cPaint').addEventListener('click', () => { SFX.pop(); draw(); });
+    document.getElementById('cSave').addEventListener('click', () => {
+      SFX.tap();
+      const a = document.createElement('a');
+      a.download = (G.team || '编码特工') + '_荣誉证书.png';
+      a.href = document.getElementById('certCv').toDataURL('image/png');
+      a.click();
+    });
+  }
+
+  function showLifeModal() {
+    SFX.tap();
+    const mask = document.getElementById('popMask');
+    document.getElementById('popTitle').textContent = '🔍 生活中的编码放大镜';
+    const body = document.getElementById('popBody');
+    mask.classList.add('open');
+
+    const ITEMS = {
+      stu: { n: '🎒 小学生学号', s: [['2023', '2023：入学年份（2023 年秋季入学）'], ['04', '04：班级号（补 0 两位，表示 4 班）'], ['18', '18：班内序号（第 18 号同学，全校唯一！）']] },
+      isbn: { n: '📗 图书条形码', s: [['978', '978：国际图书专用前缀'], ['7', '7：代表中国大陆出版的书！'], ['5342', '5342：浙江少年儿童出版社编号'], ['9102', '9102：这本书的专属书名序号'], ['9', '9：最后一位是校验码，防扫错！']] },
+      pkg: { n: '📦 快递取件码', s: [['3', '3：驿站第 3 排大货架'], ['2', '2：货架第 2 层'], ['4018', '4018：周四到的第 018 件包裹！']] }
+    };
+    let k = 'stu', idx = 0;
+    function render() {
+      const cur = ITEMS[k];
+      body.innerHTML = `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+          ${Object.entries(ITEMS).map(([ik, iv]) => `<button class="chip-btn ${ik === k ? 'on' : ''}" type="button" data-ik="${ik}">${iv.n}</button>`).join('')}
+        </div>
+        <div style="background:#fff8e2;border:2.5px solid var(--outline);border-radius:18px;padding:16px;text-align:center">
+          <div style="font-size:0.88rem;font-weight:600;color:var(--ink-soft);margin-bottom:10px">👇 点每一段数字，看看里面藏着什么秘密：</div>
+          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap" id="lfSegs">
+            ${cur.s.map((seg, i) => `<button class="candy-btn ${i === idx ? 'win' : ''}" type="button" data-li="${i}" style="font-family:var(--mono);font-size:1.3rem">${seg[0]}</button>`).join('')}
+          </div>
+          <div class="bubble-banner ok" style="margin-top:14px">${cur.s[idx][1]}</div>
+        </div>
+      `;
+      body.querySelectorAll('[data-ik]').forEach(b => b.addEventListener('click', () => { SFX.tap(); k = b.dataset.ik; idx = 0; render(); }));
+      body.querySelectorAll('[data-li]').forEach(b => b.addEventListener('click', () => { SFX.tap(); idx = Number(b.dataset.li); render(); }));
+    }
+    render();
+  }
+
+  /* ==================== 9. 顶栏绑定与初始化 ==================== */
+  function mountStage() {
+    if (G.lv === 1) renderL1();
+    else if (G.lv === 2) renderL2();
+    else if (G.lv === 3) renderL3();
+    else if (G.lv === 4) renderL4();
+    else if (G.lv === 5) renderL5();
+    else renderL6();
+  }
+
+  document.getElementById('kadaAvatarBtn').addEventListener('click', () => {
+    SFX.pop();
+    bounceKada();
+  });
+
+  document.getElementById('btnAudio').addEventListener('click', (e) => {
+    const on = SFX.toggle();
+    e.currentTarget.classList.toggle('on', on);
+    e.currentTarget.textContent = on ? '🔊 音效' : '🔇 静音';
+  });
+
+  document.getElementById('btnFast').addEventListener('click', () => {
+    SFX.tap();
+    setLite(!lite);
+  });
+
+  document.getElementById('btnBlackboard').addEventListener('click', () => {
+    SFX.tap();
+    document.getElementById('boardMask').classList.add('open');
+  });
+
+  document.getElementById('btnNewClass').addEventListener('click', () => {
+    SFX.tap();
+    document.getElementById('popTitle').textContent = '🔄 新班级重新闯关？';
+    document.getElementById('popBody').innerHTML = `
+      <p style="margin:0 0 16px;font-weight:600;color:var(--ink-soft)">将清空当前电脑已点亮的金星，回到第一关重新开始。</p>
+      <div style="display:flex;justify-content:flex-end;gap:10px">
+        <button class="chip-btn" type="button" id="noRst">保留进度</button>
+        <button class="gold-cta" type="button" id="yesRst" style="min-height:40px;padding:6px 18px;font-size:0.95rem">确认清空</button>
+      </div>`;
+    document.getElementById('popMask').classList.add('open');
+    document.getElementById('noRst').addEventListener('click', () => document.getElementById('popMask').classList.remove('open'));
+    document.getElementById('yesRst').addEventListener('click', () => {
+      localStorage.removeItem(KEY);
+      window.location.hash = '#level=1';
+      window.location.reload();
+    });
+  });
+
+  document.querySelectorAll('[data-close]').forEach(b => {
+    b.addEventListener('click', () => document.getElementById(b.dataset.close).classList.remove('open'));
+  });
+  document.querySelectorAll('.modal-mask').forEach(m => {
+    m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); });
+  });
+
+  const hm = (window.location.hash || '').match(/level=([1-6])/);
+  if (hm) G.lv = Number(hm[1]);
+  const sm = (window.location.hash || '').match(/sub=([0-3])/);
+  if (sm) {
+    const sv = Number(sm[1]);
+    G.l1Sub = sv; G.l2Sub = sv; G.l3Sub = sv; G.l4Sub = sv;
+  }
+  renderMap();
+  mountStage();
+})();
+</script>
+</body>
+</html>
