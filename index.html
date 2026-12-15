@@ -2116,56 +2116,61 @@ html.lite-mode .dizzy-bot {
     });
   }
 
-  /* ==================== 8. 第六关：考同桌（点击糖果积木定规则 + 互测与烫金证书） ==================== */
-  const ZONES = [
-    { name: '🏫 教室', z: [['08', 'A', '8幢'], ['12', 'B', '12幢']], c: [['1', 'Z', '课桌'], ['2', 'D', '电灯'], ['3', 'Y', '椅子']] },
-    { name: '📚 图书馆', z: [['01', 'A', '一馆'], ['02', 'B', '二馆']], c: [['1', 'K', '科普书'], ['2', 'G', '故事书'], ['3', 'H', '绘本书']] },
-    { name: '🔬 实验室', z: [['03', 'A', '实验楼'], ['05', 'B', '创客楼']], c: [['1', 'X', '显微镜'], ['2', 'Q', '地球仪'], ['3', 'J', '机器人']] },
-    { name: '🏀 器材室', z: [['01', 'A', '球类馆'], ['02', 'B', '田径库']], c: [['1', 'L', '篮球'], ['2', 'T', '跳绳'], ['3', 'Z', '足球']] }
-  ];
+  /* ==================== 8. 第六关：考同桌（学校图书馆编码 + 纯字母简单密令） ==================== */
+  const LIB_ZONE = {
+    name: '📚 学校图书馆',
+    z: [['01', 'A', '一馆'], ['02', 'B', '二馆']],
+    c: [['1', 'K', '科普书'], ['2', 'G', '故事书'], ['3', 'H', '绘本书'], ['4', 'L', '历史书'], ['5', 'Y', '艺术书']]
+  };
   const EX_ITEMS = [
-    { z: 0, f: 3, d: ['E', '1', '东'], c: 0, s: 5 },
-    { z: 0, f: 2, d: ['W', '2', '西'], c: 1, s: 12 },
-    { z: 1, f: 4, d: ['E', '1', '东'], c: 2, s: 8 }
+    { z: 0, f: 2, d: ['E', '1', '东'], c: 0, s: 5 },
+    { z: 0, f: 3, d: ['W', '2', '西'], c: 1, s: 12 },
+    { z: 1, f: 4, d: ['E', '1', '东'], c: 2, s: 8 },
+    { z: 1, f: 1, d: ['W', '2', '西'], c: 3, s: 16 },
+    { z: 0, f: 2, d: ['E', '1', '东'], c: 4, s: 3 }
   ];
-  const ALPH = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const EASY = 'ABCDEF';
 
-  function getCfg() { return { dom: G.l6Dom, z: G.l6Z, f: G.l6F, d: G.l6D, c: G.l6C, s: G.l6S }; }
+  function getCfg() { return { z: G.l6Z, f: G.l6F, d: G.l6D, c: G.l6C, s: G.l6S }; }
   function encodeTok(cfg) {
-    const v = (cfg.dom & 3) | ((cfg.z & 3) << 2) | ((cfg.f & 1) << 4) | ((cfg.d & 3) << 5) | ((cfg.c & 3) << 7) | ((cfg.s & 3) << 9);
-    return `KD-${ALPH[v & 31]}${ALPH[(v >> 5) & 31]}${ALPH[(v >> 10) & 31]}${ALPH[(v * 7 + 11) & 31]}`;
+    const idx = cfg.z + 3 * (cfg.f + 2 * (cfg.d + 3 * (cfg.c + 3 * cfg.s)));
+    const v = (idx + 8) % 216;
+    return EASY[Math.floor(v / 36)] + EASY[Math.floor(v / 6) % 6] + EASY[v % 6] + EASY[(idx * 5 + 3) % 6];
   }
   function decodeTok(str) {
-    const s = (str || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^KD/, '');
+    const s = (str || '').toUpperCase().replace(/[^A-Z]/g, '');
     if (s.length !== 4) return null;
-    const a = [...s].map(ch => ALPH.indexOf(ch));
+    const a = [...s].map(ch => EASY.indexOf(ch));
     if (a.some(i => i < 0)) return null;
-    const v = a[0] | (a[1] << 5) | (a[2] << 10);
-    if (((v * 7 + 11) & 31) !== a[3]) return null;
-    return { dom: v & 3, z: (v >> 2) & 3, f: (v >> 4) & 1, d: (v >> 5) & 3, c: (v >> 7) & 3, s: (v >> 9) & 3 };
+    const v = a[0] * 36 + a[1] * 6 + a[2];
+    const idx = (v - 8 + 216) % 216;
+    if (idx >= 162 || ((idx * 5 + 3) % 6) !== a[3]) return null;
+    const z = idx % 3, r1 = Math.floor(idx / 3);
+    const f = r1 % 2, r2 = Math.floor(r1 / 2);
+    const d = r2 % 3, r3 = Math.floor(r2 / 3);
+    const c = r3 % 3, sVal = Math.floor(r3 / 3);
+    return { z, f, d, c, s: sVal };
   }
 
   function makeSample(cfg, it) {
-    const dm = ZONES[cfg.dom] || ZONES[0];
-    const zi = dm.z[it.z], ci = dm.c[it.c];
+    const zi = LIB_ZONE.z[it.z], ci = LIB_ZONE.c[it.c];
     let cd = '';
     if (cfg.z === 0) cd += zi[0]; else if (cfg.z === 1) cd += zi[1];
     if (cfg.f === 0) cd += String(it.f);
     if (cfg.d === 0) cd += it.d[0]; else if (cfg.d === 1) cd += it.d[1];
     if (cfg.c === 0) cd += ci[0]; else if (cfg.c === 1) cd += ci[1];
     if (cfg.s === 0) cd += String(it.s).padStart(2, '0'); else if (cfg.s === 1) cd += String(it.s);
-    return { code: cd || '空', text: `${zi[2]}${it.f}层${it.d[2]}侧 · 第${it.s}件${ci[2]}` };
+    return { code: cd || '空', text: `${zi[2]}${it.f}层${it.d[2]}侧 · 第${it.s}本${ci[2]}` };
   }
 
   function explainCfg(cfg) {
-    const dm = ZONES[cfg.dom] || ZONES[0];
     const out = [];
-    if (cfg.z === 0) out.push(`场馆(${dm.z.map(x => x[0] + '=' + x[2]).join('/')})`);
-    else if (cfg.z === 1) out.push(`场馆(${dm.z.map(x => x[1] + '=' + x[2]).join('/')})`);
-    if (cfg.f === 0) out.push('层号');
+    if (cfg.z === 0) out.push(`场馆(${LIB_ZONE.z.map(x => x[0] + '=' + x[2]).join('/')})`);
+    else if (cfg.z === 1) out.push(`场馆(${LIB_ZONE.z.map(x => x[1] + '=' + x[2]).join('/')})`);
+    if (cfg.f === 0) out.push('楼层');
     if (cfg.d === 0) out.push('方位(E东/W西)'); else if (cfg.d === 1) out.push('方位(1东/2西)');
-    if (cfg.c === 0) out.push(`类别(${dm.c.map(x => x[0] + '=' + x[2]).join('·')})`);
-    else if (cfg.c === 1) out.push(`类别(${dm.c.map(x => x[1] + '=' + x[2]).join('·')})`);
+    if (cfg.c === 0) out.push(`类别(${LIB_ZONE.c.map(x => x[0] + '=' + x[2]).join('·')})`);
+    else if (cfg.c === 1) out.push(`类别(${LIB_ZONE.c.map(x => x[1] + '=' + x[2]).join('·')})`);
     if (cfg.s === 0) out.push('序号(2位补零)'); else if (cfg.s === 1) out.push('序号(不补零)');
     return out.join(' + ');
   }
@@ -2173,8 +2178,8 @@ html.lite-mode .dizzy-bot {
   function renderL6() {
     const m = document.getElementById('arenaMount');
     setRibbon(
-      '点糖果积木定好你的学校编码，请同桌破译就能拿大奖杯！',
-      ZONES.map((z, i) => `<button class="sub-pill ${G.l6Dom === i ? 'on' : ''}" type="button" data-zd="${i}">${z.name}</button>`).join('')
+      '为【学校图书馆】翻牌定好编码规则，请同桌破译就能拿大奖杯！',
+      '<span class="sub-pill on" style="cursor:default">📚 场所：学校图书馆</span>'
     );
 
     const cfg = getCfg();
@@ -2186,21 +2191,21 @@ html.lite-mode .dizzy-bot {
     const tok = encodeTok(cfg);
 
     const bs = [
-      { k: 'l6Z', m: 3, c: 0, t: '① 场馆', v: ['08', 'A', '关'][cfg.z], s: ['2位数字', '字母', '关闭'][cfg.z], off: cfg.z === 2 },
-      { k: 'l6F', m: 2, c: 1, t: '② 楼层', v: ['3', '关'][cfg.f], s: ['层号', '关闭'][cfg.f], off: cfg.f === 1 },
+      { k: 'l6Z', m: 3, c: 0, t: '① 场馆', v: ['01', 'A', '关'][cfg.z], s: ['2位数字', '字母A/B', '关闭'][cfg.z], off: cfg.z === 2 },
+      { k: 'l6F', m: 2, c: 1, t: '② 楼层', v: ['2', '关'][cfg.f], s: ['层号', '关闭'][cfg.f], off: cfg.f === 1 },
       { k: 'l6D', m: 3, c: 2, t: '③ 方位', v: ['E', '1', '关'][cfg.d], s: ['字母E/W', '数字1/2', '关闭'][cfg.d], off: cfg.d === 2 },
-      { k: 'l6C', m: 3, c: 3, t: '④ 类别', v: ['1', 'Z', '关'][cfg.c], s: ['数字1~3', '首字母', '关闭'][cfg.c], off: cfg.c === 2 },
+      { k: 'l6C', m: 3, c: 3, t: '④ 类别', v: ['1', 'K', '关'][cfg.c], s: ['数字1~5', '首字母', '关闭'][cfg.c], off: cfg.c === 2 },
       { k: 'l6S', m: 3, c: 4, t: '⑤ 序号', v: ['05', '5', '关'][cfg.s], s: ['2位补零', '不补零', '关闭'][cfg.s], off: cfg.s === 2 }
     ];
 
     m.innerHTML = `<div class="scene-enter">
       <div class="story-split">
         <div class="art-frame">
-          <img src="assets/s6_trophy.webp" alt="编码设计师领奖台">
-          <span class="art-caption">🏆 首席设计师工坊</span>
+          <img src="assets/s6_trophy.webp" alt="图书馆编码设计师领奖台">
+          <span class="art-caption">📚 学校图书馆编码设计</span>
         </div>
         <div class="toy-arena">
-          <div style="font-size:0.84rem;font-weight:600;color:var(--ink-soft);margin-bottom:12px">👇 点击任意积木，切换你们小组的编码规则：</div>
+          <div style="font-size:0.84rem;font-weight:600;color:var(--ink-soft);margin-bottom:12px">👇 点击任意积木翻牌，切换你们小组的图书馆编码规则：</div>
           <div class="candy-bricks-5" id="myBricks">
             ${bs.map(b => `
               <button class="jelly-brick jb-${b.c} ${b.off ? 'off' : ''}" type="button" data-k="${b.k}" data-m="${b.m}">
@@ -2218,8 +2223,8 @@ html.lite-mode .dizzy-bot {
           </div>
 
           <div style="background:#fff;border:2.5px solid var(--outline);border-radius:14px;padding:7px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;flex-wrap:wrap">
-            <span>样张：<strong style="font-family:var(--mono);font-size:1.3rem;color:#1659a8">${sm.code}</strong> <small style="color:var(--ink-soft)">（${sm.text}）</small></span>
-            <button class="chip-btn" id="btnRoll" type="button">🎲 换一件</button>
+            <span>图书样张：<strong style="font-family:var(--mono);font-size:1.3rem;color:#1659a8">${sm.code}</strong> <small style="color:var(--ink-soft)">（${sm.text}）</small></span>
+            <button class="chip-btn" id="btnRoll" type="button">🎲 换一本书</button>
           </div>
         </div>
       </div>
@@ -2231,9 +2236,6 @@ html.lite-mode .dizzy-bot {
       </div>
     </div>`;
 
-    document.querySelectorAll('[data-zd]').forEach(b => {
-      b.addEventListener('click', () => { SFX.tap(); G.l6Dom = Number(b.dataset.zd); renderL6(); });
-    });
     m.querySelectorAll('#myBricks button').forEach(b => {
       b.addEventListener('click', () => {
         SFX.pop();
@@ -2250,36 +2252,43 @@ html.lite-mode .dizzy-bot {
   function showPeerModal(cfg, myTok) {
     SFX.tap();
     const mask = document.getElementById('popMask');
-    document.getElementById('popTitle').textContent = '💻 机房同桌解码大擂台';
+    document.getElementById('popTitle').textContent = '💻 图书馆编码 · 同桌破译擂台';
     const body = document.getElementById('popBody');
     mask.classList.add('open');
 
     function runQuiz(c, title) {
       if (!(c.c < 2 && c.s < 2 && c.z < 2)) {
-        body.innerHTML = `<div class="bubble-banner bad">⚠️ 这套积木缺少场馆、类别或序号，会重码哦！先把三盏灯调成绿灯再来考同桌吧。</div>`;
+        body.innerHTML = `<div class="bubble-banner bad">⚠️ 这套积木缺少场馆、类别或序号，图书会重码哦！先把三盏灯调成绿灯再来考同桌吧。</div>`;
         return;
       }
       const target = makeSample(c, { z: 1, f: 3, d: ['W', '2', '西'], c: 1, s: 9 });
       const list = [
         { t: target.text, ok: true },
         { t: makeSample(c, { z: 0, f: 3, d: ['E', '1', '东'], c: 1, s: 9 }).text, ok: false },
-        { t: makeSample(c, { z: 1, f: 3, d: ['W', '2', '西'], c: 0, s: 9 }).text, ok: false }
+        { t: makeSample(c, { z: 1, f: 3, d: ['W', '2', '西'], c: 3, s: 9 }).text, ok: false }
       ].sort((a, b) => a.t.localeCompare(b.t, 'zh-CN'));
 
       body.innerHTML = `
-        <div style="background:#e3f1ff;border:2px solid var(--outline);padding:9px 13px;border-radius:14px;font-size:0.9rem;margin-bottom:10px">
-          <strong>📖 规则说明（${title}）：</strong>${explainCfg(c)}
+        <div style="background:#e3f1ff;border:2px solid var(--outline);padding:9px 13px;border-radius:14px;font-size:0.88rem;margin-bottom:10px">
+          <strong>📖 图书馆规则（${title}）：</strong>${explainCfg(c)}
         </div>
         <div style="text-align:center;padding:12px;background:#fff8d9;border:2.5px solid var(--outline);border-radius:18px;margin-bottom:12px">
-          <div style="font-size:0.86rem;color:var(--ink-soft)">请同桌猜猜这串编码是哪件物品：</div>
+          <div style="font-size:0.86rem;color:var(--ink-soft)">请同桌找找这串编码是哪一本书：</div>
           <div style="font-family:var(--mono);font-size:2.1rem;font-weight:600;color:#1659a8;letter-spacing:0.1em">${target.code}</div>
         </div>
         <div style="display:grid;gap:9px" id="pqBtns">
           ${list.map(o => `<button class="candy-btn" type="button" data-ok="${o.ok ? '1' : '0'}" style="justify-content:flex-start">${o.t}</button>`).join('')}
         </div>
-        <div style="margin-top:12px;padding-top:10px;border-top:2px dashed var(--panel-line);display:flex;gap:8px;flex-wrap:wrap">
-          <input id="peerInp" type="text" maxlength="10" placeholder="或输入隔壁电脑同学的密令，如 ${myTok}" style="flex:1 1 200px;padding:8px 12px;border-radius:12px;border:2px solid var(--outline);font-family:var(--mono);text-transform:uppercase">
-          <button class="chip-btn on" id="peerGo" type="button">🔑 破译同学密令</button>
+        <div style="margin-top:12px;padding-top:10px;border-top:2px dashed var(--panel-line)">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <input id="peerInp" type="text" maxlength="4" placeholder="输入同桌 4 字母密令，如 ABCD" style="flex:1 1 180px;padding:8px 12px;border-radius:12px;border:2px solid var(--outline);font-family:var(--mono);font-size:1.05rem;letter-spacing:0.12em;text-transform:uppercase">
+            <button class="chip-btn on" id="peerGo" type="button">🔑 破译同学密令</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px">
+            <span style="font-size:0.8rem;font-weight:600;color:var(--ink-soft)">点字母也能输：</span>
+            ${[...'ABCDEF'].map(ch => `<button class="chip-btn" type="button" data-kch="${ch}" style="min-width:36px;padding:4px 10px;font-family:var(--mono)">${ch}</button>`).join('')}
+            <button class="chip-btn" type="button" id="peerBk" style="padding:4px 10px">⌫ 退格</button>
+          </div>
         </div>
         <div id="pqMsg"></div>
       `;
@@ -2289,22 +2298,38 @@ html.lite-mode .dizzy-bot {
           if (b.dataset.ok === '1') {
             SFX.ok(); b.classList.add('win');
             grantStar(6);
-            document.getElementById('pqMsg').innerHTML = `<div class="bubble-banner ok">🎉 同桌一秒破译成功！恭喜拿下第 6 颗金星！</div>`;
+            document.getElementById('pqMsg').innerHTML = `<div class="bubble-banner ok">🎉 同桌一秒找到图书！恭喜拿下第 6 颗金星！</div>`;
           } else {
             SFX.bad(); b.classList.add('oops');
-            document.getElementById('pqMsg').innerHTML = `<div class="bubble-banner bad">差一点点，对照上面的规则说明再看一眼！</div>`;
+            document.getElementById('pqMsg').innerHTML = `<div class="bubble-banner bad">差一点点，对照上面的图书馆规则说明再看一眼！</div>`;
           }
         });
       });
 
+      const inp = document.getElementById('peerInp');
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+      });
+      body.querySelectorAll('[data-kch]').forEach(kb => {
+        kb.addEventListener('click', () => {
+          SFX.tap();
+          if (inp.value.length >= 4) inp.value = '';
+          inp.value = (inp.value + kb.dataset.kch).slice(0, 4);
+        });
+      });
+      document.getElementById('peerBk').addEventListener('click', () => {
+        SFX.tap();
+        inp.value = inp.value.slice(0, -1);
+      });
+
       document.getElementById('peerGo').addEventListener('click', () => {
-        const parsed = decodeTok(document.getElementById('peerInp').value);
+        const parsed = decodeTok(inp.value);
         if (!parsed) {
           SFX.bad();
-          document.getElementById('pqMsg').innerHTML = `<div class="bubble-banner bad">密令不对哦，请核对同学屏幕上的 KD-XXXX 密令！</div>`;
+          document.getElementById('pqMsg').innerHTML = `<div class="bubble-banner bad">密令字母不对哦，请看清同学屏幕上的 4 个字母（只会用到 A～F，如 ABCD）！</div>`;
         } else {
           SFX.pop();
-          runQuiz(parsed, '同学密令 ' + document.getElementById('peerInp').value.toUpperCase());
+          runQuiz(parsed, '同学密令 ' + inp.value.toUpperCase());
         }
       });
     }
